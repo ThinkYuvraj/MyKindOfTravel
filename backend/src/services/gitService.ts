@@ -1,9 +1,9 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import util from 'util';
 import path from 'path';
 import fs from 'fs';
 
-const execAsync = util.promisify(exec);
+const execFileAsync = util.promisify(execFile);
 
 export interface GitSyncResult {
   success: boolean;
@@ -14,7 +14,7 @@ export interface GitSyncResult {
 }
 
 /**
- * Automates committing and pushing cms-data.json changes to GitHub origin/main.
+ * Automates committing and pushing cms-data.json changes to GitHub origin/main safely without shell interpolation.
  */
 export async function commitAndPushCmsData(customMessage?: string): Promise<GitSyncResult> {
   const rootDir = fs.existsSync(path.join(process.cwd(), '.git'))
@@ -26,17 +26,24 @@ export async function commitAndPushCmsData(customMessage?: string): Promise<GitS
 
   try {
     // 1. Check if cms-data.json has changes
-    const { stdout: statusOut } = await execAsync(`git status --porcelain ${targetFile}`, {
-      cwd: rootDir,
-      timeout: 10000,
-    });
+    const { stdout: statusOut } = await execFileAsync(
+      'git',
+      ['status', '--porcelain', targetFile],
+      {
+        cwd: rootDir,
+        timeout: 10000,
+      }
+    );
 
     if (!statusOut || !statusOut.trim()) {
-      // No changes to commit, but check latest commit hash
-      const { stdout: hashOut } = await execAsync('git rev-parse --short HEAD', {
-        cwd: rootDir,
-        timeout: 5000,
-      }).catch(() => ({ stdout: '' }));
+      const { stdout: hashOut } = await execFileAsync(
+        'git',
+        ['rev-parse', '--short', 'HEAD'],
+        {
+          cwd: rootDir,
+          timeout: 5000,
+        }
+      ).catch(() => ({ stdout: '' }));
 
       return {
         success: true,
@@ -47,28 +54,40 @@ export async function commitAndPushCmsData(customMessage?: string): Promise<GitS
     }
 
     // 2. Stage the CMS data file
-    await execAsync(`git add ${targetFile}`, { cwd: rootDir, timeout: 10000 });
+    await execFileAsync('git', ['add', targetFile], { cwd: rootDir, timeout: 10000 });
 
-    // 3. Commit with timestamp
+    // 3. Commit with sanitized single-line timestamp message
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    const commitMsg = customMessage || `chore(cms): auto-publish live updates [${timestamp}]`;
-    await execAsync(`git commit -m "${commitMsg.replace(/"/g, '\\"')}"`, {
+    const sanitizedCustom =
+      typeof customMessage === 'string'
+        ? customMessage.replace(/[\r\n]+/g, ' ').trim().slice(0, 200)
+        : '';
+    const commitMsg = sanitizedCustom || `chore(cms): auto-publish live updates [${timestamp}]`;
+    await execFileAsync('git', ['commit', '-m', commitMsg], {
       cwd: rootDir,
       timeout: 10000,
     });
 
     // 4. Get the created commit hash
-    const { stdout: hashOut } = await execAsync('git rev-parse --short HEAD', {
-      cwd: rootDir,
-      timeout: 5000,
-    });
+    const { stdout: hashOut } = await execFileAsync(
+      'git',
+      ['rev-parse', '--short', 'HEAD'],
+      {
+        cwd: rootDir,
+        timeout: 5000,
+      }
+    );
     const commitHash = hashOut.trim();
 
     // 5. Push to remote origin main
-    const { stdout: pushOut, stderr: pushErr } = await execAsync('git push origin main', {
-      cwd: rootDir,
-      timeout: 30000,
-    });
+    const { stdout: pushOut, stderr: pushErr } = await execFileAsync(
+      'git',
+      ['push', 'origin', 'main'],
+      {
+        cwd: rootDir,
+        timeout: 30000,
+      }
+    );
 
     return {
       success: true,

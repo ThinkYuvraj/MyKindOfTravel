@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import heroVideo from '../assets/videos/HeroVideo.mp4';
 import heroBgImage from '../assets/images/hero-terraces.jpg';
 import { TornPaperDivider } from './TornPaperDivider';
+import { useCms } from '../context/CmsContext';
 
 // High-definition scenic aerial travel video stream (HeroVideo.mp4 primary)
 const DEFAULT_HERO_VIDEOS = [
@@ -41,6 +42,7 @@ export const Hero: React.FC<HeroProps> = ({
   const displayPrimaryBtn = primaryButtonText?.trim() ? primaryButtonText : 'START EXPLORING';
   const displaySecondaryBtn = secondaryButtonText?.trim() ? secondaryButtonText : 'PLAN TRIP';
 
+  const { adminToken } = useCms();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [customVideoUrl, setCustomVideoUrl] = useState<string | null>(null);
   const [videoFailed, setVideoFailed] = useState<boolean>(false);
@@ -54,6 +56,7 @@ export const Hero: React.FC<HeroProps> = ({
       bgImage!.startsWith('data:video/') ||
       bgImage!.startsWith('/hero-video.mp4'));
 
+  const hasCustomPhoto = Boolean(!customVideoUrl && !isBgVideo && bgImage && bgImage.trim());
   const activeVideoSrc = customVideoUrl || (isBgVideo ? bgImage! : heroVideo);
   const activePoster = !isBgVideo && bgImage && bgImage.trim() ? bgImage : heroBgImage;
 
@@ -84,10 +87,15 @@ export const Hero: React.FC<HeroProps> = ({
     setCustomVideoUrl(localBlobUrl);
     setVideoFailed(false);
 
+    if (!adminToken) return;
+
     try {
       const res = await fetch('/api/upload-video', {
         method: 'POST',
-        headers: { 'Content-Type': file.type || 'video/mp4' },
+        headers: {
+          'Content-Type': file.type || 'video/mp4',
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: file,
       });
       if (res.ok) {
@@ -108,9 +116,9 @@ export const Hero: React.FC<HeroProps> = ({
       onDrop={handleDropVideo}
       className="relative w-full h-screen min-h-[100dvh] flex items-center justify-center overflow-hidden bg-black text-white select-none top-0 mt-0 pt-0"
     >
-      {/* Background Infinite Autoplay Video (No Controls) */}
+      {/* Background Infinite Autoplay Video or Custom CMS Photo (No Controls) */}
       <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
-        {!videoFailed ? (
+        {!hasCustomPhoto && !videoFailed ? (
           <video
             ref={videoRef}
             key={activeVideoSrc}
@@ -150,16 +158,6 @@ export const Hero: React.FC<HeroProps> = ({
 
       {/* Hero Centered Content Acquiring Full Main Frame */}
       <div className="relative z-10 w-full max-w-6xl 2xl:max-w-7xl 3xl:max-w-[88rem] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 text-center flex flex-col items-center justify-center pt-20 sm:pt-24 pb-20 sm:pb-24">
-        {/* Eyebrow Pill Tagline Badge */}
-        {displayBadge && (
-          <div className="mb-4 sm:mb-6 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/40 hover:bg-black/60 border border-[#E37500]/50 backdrop-blur-md shadow-lg transition-all">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E37500] animate-pulse" />
-            <span className="text-[11px] sm:text-xs font-semibold tracking-widest uppercase text-white/95">
-              {displayBadge}
-            </span>
-          </div>
-        )}
-
         {/* Main Display Headline - Responsive Fluid Size */}
         <h1 className="font-sans font-extrabold uppercase text-white tracking-[0.03em] sm:tracking-[0.06em] md:tracking-[0.08em] text-2xl xs:text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5.5rem] 2xl:text-[6.25rem] leading-[1.12] sm:leading-[1.06] drop-shadow-[0_4px_22px_rgba(0,0,0,0.9)] max-w-2xl sm:max-w-4xl lg:max-w-5xl 2xl:max-w-6xl mx-auto">
           {displayTitle}

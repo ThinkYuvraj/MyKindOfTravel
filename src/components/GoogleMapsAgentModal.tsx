@@ -157,8 +157,9 @@ export const GoogleMapsAgentModal: React.FC<GoogleMapsAgentModalProps> = ({
   const [placesLoading, setPlacesLoading] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<PlaceResult | null>(null);
 
-  // Map state
+  // Map state & inline notice
   const [mapType, setMapType] = useState<'roadmap' | 'satellite' | 'hybrid' | 'terrain'>('roadmap');
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
 
   // Fetch API key config on mount
@@ -273,6 +274,7 @@ export const GoogleMapsAgentModal: React.FC<GoogleMapsAgentModalProps> = ({
   const handleCalculateRoute = async () => {
     if (!routeOrigin.trim() || !routeDestination.trim() || routeLoading) return;
     setRouteLoading(true);
+    setNoticeMsg(null);
 
     try {
       const res = await fetch('/api/maps/routes', {
@@ -297,7 +299,7 @@ export const GoogleMapsAgentModal: React.FC<GoogleMapsAgentModalProps> = ({
       const data = await res.json();
       setActiveRoute(data.route);
     } catch (err: any) {
-      alert(`Routing notice: ${err.message}`);
+      setNoticeMsg(`Routing notice: ${err?.message || 'Unable to compute route.'}`);
     } finally {
       setRouteLoading(false);
     }
@@ -307,6 +309,7 @@ export const GoogleMapsAgentModal: React.FC<GoogleMapsAgentModalProps> = ({
   const handleSearchPlaces = async () => {
     if (!placeQuery.trim() || placesLoading) return;
     setPlacesLoading(true);
+    setNoticeMsg(null);
 
     try {
       const res = await fetch('/api/maps/places', {
@@ -327,7 +330,7 @@ export const GoogleMapsAgentModal: React.FC<GoogleMapsAgentModalProps> = ({
       const data = await res.json();
       setActivePlaces(data.places || []);
     } catch (err: any) {
-      alert(`Places notice: ${err.message}`);
+      setNoticeMsg(`Places notice: ${err?.message || 'Unable to search places.'}`);
     } finally {
       setPlacesLoading(false);
     }
@@ -437,6 +440,22 @@ export const GoogleMapsAgentModal: React.FC<GoogleMapsAgentModalProps> = ({
             <span>Traffic: Live Active</span>
           </div>
         </div>
+
+        {noticeMsg && (
+          <div className="px-4 sm:px-6 py-2 bg-amber-500/10 border-b border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-[#E37500] shrink-0" />
+              <span>{noticeMsg}</span>
+            </div>
+            <button
+              onClick={() => setNoticeMsg(null)}
+              className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+              aria-label="Dismiss notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Modal Main Content: Split Grid (Left: Query & Results, Right: Interactive Map) */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">

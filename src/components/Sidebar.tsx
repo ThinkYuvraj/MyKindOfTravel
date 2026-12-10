@@ -15,11 +15,8 @@ import {
   Calendar,
   Layers,
   Camera,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import { COMPANY_INFO, DESTINATIONS } from '../data/travelData';
-import { useTheme } from '../context/ThemeContext';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -34,8 +31,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onPlanTripClick,
   onNavigate,
 }) => {
-  const { isDark, toggleTheme } = useTheme();
-
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -136,31 +131,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className="text-[10px] font-bold uppercase tracking-widest text-[#E37500]">
                 Explore & Plan
               </span>
-              {/* Theme toggle inside drawer */}
-              <button
-                onClick={toggleTheme}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/10 hover:bg-neutral-200 dark:hover:bg-white/20 border border-neutral-200 dark:border-white/15 text-xs font-semibold text-neutral-700 dark:text-white transition-all duration-300 shadow-2xs active:scale-95"
-              >
-                <div className="relative w-3.5 h-3.5 flex items-center justify-center">
-                  <Sun
-                    className={`w-3.5 h-3.5 text-[#E37500] transition-all duration-500 ease-out transform ${
-                      isDark
-                        ? 'rotate-0 scale-100 opacity-100'
-                        : 'rotate-90 scale-0 opacity-0 absolute pointer-events-none'
-                    }`}
-                  />
-                  <Moon
-                    className={`w-3.5 h-3.5 text-[#E37500] transition-all duration-500 ease-out transform ${
-                      !isDark
-                        ? 'rotate-0 scale-100 opacity-100'
-                        : '-rotate-90 scale-0 opacity-0 absolute pointer-events-none'
-                    }`}
-                  />
-                </div>
-                <span className="transition-colors duration-300">
-                  {isDark ? 'Light Mode' : 'Dark Mode'}
-                </span>
-              </button>
             </div>
 
             <nav className="space-y-1">

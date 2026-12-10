@@ -6,7 +6,7 @@ export const mapsRouter = express.Router();
 const GOOGLE_MAPS_API_KEY =
   process.env.VITE_GOOGLE_MAPS_API_KEY ||
   process.env.GOOGLE_MAPS_API_KEY ||
-  'AIzaSyDSXpG7hgCo6-ldcQ6BoUOZhRAl0SkYhQg';
+  '';
 
 const SOLUTION_ATTRIBUTION_ID = 'gmp_mcp_codeassist_v1_aistudio';
 

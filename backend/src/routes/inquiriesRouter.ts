@@ -1,15 +1,18 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { requireAdminAuth } from './authRouter';
+import { resolveRootDir } from '../config/env';
 
 export const inquiriesRouter = express.Router();
-const INQUIRIES_FILE = path.join(process.cwd(), 'inquiries.json');
+const INQUIRIES_FILE = path.join(resolveRootDir(), 'inquiries.json');
 
 function getStoredInquiries(): any[] {
   if (fs.existsSync(INQUIRIES_FILE)) {
     try {
-      return JSON.parse(fs.readFileSync(INQUIRIES_FILE, 'utf-8'));
-    } catch (e) {
+      const parsed = JSON.parse(fs.readFileSync(INQUIRIES_FILE, 'utf-8'));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
       return [];
     }
   }
@@ -20,18 +23,42 @@ function saveInquiries(inquiries: any[]) {
   fs.writeFileSync(INQUIRIES_FILE, JSON.stringify(inquiries, null, 2));
 }
 
-inquiriesRouter.get('/', (req, res) => {
+function sanitizeStr(val: unknown, maxLen = 300): string {
+  return typeof val === 'string' ? val.trim().slice(0, maxLen) : '';
+}
+
+inquiriesRouter.get('/', requireAdminAuth, (req, res) => {
   const inquiries = getStoredInquiries();
   res.json(inquiries);
 });
 
 inquiriesRouter.post('/', (req, res) => {
   try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const firstName = sanitizeStr(body.firstName, 100);
+    const lastName = sanitizeStr(body.lastName, 100);
+    const email = sanitizeStr(body.email, 160);
+    const phone = sanitizeStr(body.phone, 40);
+    const destination = sanitizeStr(body.destination, 160);
+    const tripType = sanitizeStr(body.tripType, 120);
+    const message = sanitizeStr(body.message, 2000);
+    const refIdInput = sanitizeStr(body.refId, 32);
+
+    if (!firstName && !email && !phone) {
+      return res.status(400).json({ error: 'Please provide contact details for your inquiry.' });
+    }
+
     const inquiries = getStoredInquiries();
     const newInquiry = {
       id: Date.now().toString(),
-      refId: 'MKT-' + Math.floor(100000 + Math.random() * 900000),
-      ...req.body,
+      refId: refIdInput || 'MKT-' + Math.floor(100000 + Math.random() * 900000),
+      firstName,
+      lastName,
+      email,
+      phone,
+      destination,
+      tripType,
+      message,
       createdAt: new Date().toISOString(),
       status: 'new',
     };
@@ -43,15 +70,15 @@ inquiriesRouter.post('/', (req, res) => {
   }
 });
 
-inquiriesRouter.patch('/:id/status', (req, res) => {
+inquiriesRouter.patch('/:id/status', requireAdminAuth, (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status } = req.body || {};
     const validStatuses = ['new', 'contacted', 'quoted', 'booked'];
     if (!status || !validStatuses.includes(status)) {
       return res.status(400).json({ error: 'Invalid status value.' });
     }
-    let inquiries = getStoredInquiries();
+    const inquiries = getStoredInquiries();
     const index = inquiries.findIndex((item: any) => item.id === id);
     if (index === -1) {
       return res.status(404).json({ error: 'Inquiry not found.' });
@@ -64,7 +91,7 @@ inquiriesRouter.patch('/:id/status', (req, res) => {
   }
 });
 
-inquiriesRouter.delete('/:id', (req, res) => {
+inquiriesRouter.delete('/:id', requireAdminAuth, (req, res) => {
   try {
     const { id } = req.params;
     let inquiries = getStoredInquiries();

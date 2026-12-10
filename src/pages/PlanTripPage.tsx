@@ -6,6 +6,7 @@ import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 import { BackToTop } from '../components/BackToTop';
 import { EnquiryModal } from '../components/EnquiryModal';
 import { WishlistModal } from '../components/WishlistModal';
+import { useCms } from '../context/CmsContext';
 import {
   Plane,
   Compass,
@@ -224,6 +225,7 @@ const DESTINATION_PLANS: Record<string, DestinationPlan> = {
 
 export default function PlanTripPage() {
   const navigate = useNavigate();
+  const { cmsData } = useCms();
 
   // Current active destination
   const [selectedDestId, setSelectedDestId] = useState<string>('bali');
@@ -304,27 +306,27 @@ export default function PlanTripPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-black text-neutral-900 dark:text-white flex flex-col font-sans transition-colors duration-300">
       {/* Navbar */}
-      <Navbar onPlanTrip={handleOpenConcierge} />
+      <Navbar
+        onPlanTrip={handleOpenConcierge}
+        onSelectDestination={() => navigate('/destinations')}
+      />
 
-      <main className="flex-1 pt-24 sm:pt-28 pb-32">
-        <div className="section-container max-w-7xl space-y-12">
+      <main className="flex-1 pt-24 sm:pt-28 pb-28">
+        <div className="section-container max-w-7xl space-y-8 sm:space-y-10">
           
-          {/* Quick Destination Switcher Pills */}
-          <div className="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar pt-2">
-            <div className="flex items-center gap-2">
-              <span className="text-xs uppercase tracking-wider font-bold text-neutral-400 mr-1">
-                Destination:
-              </span>
+          {/* Quick Destination Switcher Pills - matching Homepage capsule bar */}
+          <div className="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar pt-1">
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#0E0E0E] border border-neutral-200 dark:border-white/10 shadow-xs shrink-0">
               {Object.values(DESTINATION_PLANS).map((p) => {
                 const isActive = p.id === selectedDestId;
                 return (
                   <button
                     key={p.id}
                     onClick={() => handleSelectDestination(p.id)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#E37500] text-white shadow-xs scale-105'
-                        : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-white/10 border border-neutral-200 dark:border-white/10'
+                        ? 'bg-[#E37500] text-white shadow-sm shadow-[#E37500]/25'
+                        : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
                     }`}
                   >
                     {p.name}
@@ -333,7 +335,7 @@ export default function PlanTripPage() {
               })}
             </div>
 
-            <div className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-neutral-400">
+            <div className="hidden md:flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
               <Sparkles className="w-3.5 h-3.5 text-[#E37500]" />
               <span>Interactive Itinerary Atelier</span>
             </div>
@@ -344,7 +346,7 @@ export default function PlanTripPage() {
           {/* ============================================================ */}
           <div className="relative">
             {/* Rounded Hero Banner */}
-            <div className="relative w-full h-[320px] sm:h-[400px] lg:h-[460px] rounded-3xl sm:rounded-[36px] overflow-hidden shadow-2xl bg-neutral-900 border border-black/10">
+            <div className="relative w-full h-[290px] sm:h-[360px] lg:h-[420px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl bg-neutral-900 border border-black/10">
               <img
                 src={activePlan.heroImage}
                 alt={activePlan.heroHeadline}
@@ -354,17 +356,20 @@ export default function PlanTripPage() {
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
               <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-black/20" />
 
-              {/* Bold Title at Bottom-Left inside Banner */}
-              <div className="absolute bottom-16 sm:bottom-20 left-6 sm:left-12 max-w-2xl text-white">
-                <h1 className="font-sans text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight drop-shadow-lg leading-tight">
-                  {activePlan.heroHeadline}
+              {/* Bold Serif Title at Bottom-Left inside Banner matching Homepage */}
+              <div className="absolute bottom-14 sm:bottom-18 left-6 sm:left-10 max-w-2xl text-white">
+                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight drop-shadow-lg leading-tight">
+                  {activePlan.name},{' '}
+                  <span className="italic font-serif text-[#E37500] font-normal">
+                    planned your way
+                  </span>
                 </h1>
               </div>
             </div>
 
             {/* Floating Search Capsule Bar overlapping bottom of hero banner */}
-            <div className="relative -mt-10 sm:-mt-12 max-w-4xl mx-auto px-3 sm:px-6 z-20">
-              <div className="p-3 sm:p-4 rounded-3xl sm:rounded-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/10 shadow-lg backdrop-blur-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 transition-all">
+            <div className="relative -mt-9 sm:-mt-10 max-w-4xl mx-auto px-3 sm:px-6 z-20">
+              <div className="p-2.5 sm:p-3 rounded-2xl sm:rounded-full bg-white dark:bg-[#0E0E0E] border border-neutral-200 dark:border-white/10 shadow-[0_8px_28px_rgba(0,0,0,0.08)] backdrop-blur-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 transition-all">
                 
                 {/* Field 1: Who */}
                 <div className="flex-1 px-4 py-1.5 border-b sm:border-b-0 sm:border-r border-neutral-200 dark:border-white/10">
@@ -449,10 +454,10 @@ export default function PlanTripPage() {
           {/* ============================================================ */}
           {/* "WHERE YOU'LL STAY" SECTION */}
           {/* ============================================================ */}
-          <section className="space-y-6 pt-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">
-                Where you'll stay
+          <section className="space-y-4 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">
+                Where you'll <span className="italic font-serif text-[#E37500] font-normal">stay</span>
               </h2>
 
               <span className="text-xs text-neutral-400 font-semibold">
@@ -491,35 +496,35 @@ export default function PlanTripPage() {
             </div>
 
             {/* Hotel / Stay Preview Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 pt-1">
               {/* Primary Active Stays */}
               {activePlan.stays.filter((s) => !s.isOptional).map((stay) => (
                 <div
                   key={stay.id}
-                  className="group rounded-3xl overflow-hidden bg-neutral-50 dark:bg-[#0E0E0E] border border-neutral-200 dark:border-white/10 shadow-xs flex flex-col justify-between transition-all hover:-translate-y-1 hover:border-[#E37500]/60"
+                  className="group rounded-2xl overflow-hidden backdrop-blur-xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-[0_4px_16px_rgba(0,0,0,0.05)] flex flex-col justify-between transition-all hover:-translate-y-0.5"
                 >
                   {/* Photo with aspect ratio */}
-                  <div className="w-full h-52 sm:h-56 relative overflow-hidden bg-neutral-100 dark:bg-neutral-900">
+                  <div className="w-full h-44 sm:h-48 relative overflow-hidden bg-neutral-100 dark:bg-neutral-900">
                     <img
                       src={stay.image}
                       alt={stay.hotelName}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
-                    <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-bold uppercase tracking-wider border border-white/20">
+                    <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider border border-white/20">
                       {stay.name} · {stay.nights} Nights
                     </div>
                   </div>
 
                   {/* Card Content */}
-                  <div className="p-5 space-y-3">
+                  <div className="p-3.5 sm:p-4 space-y-2.5 flex-1 flex flex-col justify-between">
                     <div className="space-y-1">
                       <span className="text-[10px] text-[#E37500] font-bold uppercase tracking-wider">
                         {stay.hotelTier}
                       </span>
-                      <h3 className="font-serif text-lg font-bold text-neutral-900 dark:text-white leading-snug">
+                      <h3 className="font-serif text-base sm:text-[17px] font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors leading-snug">
                         {stay.hotelName}
                       </h3>
-                      <p className="text-xs text-neutral-400 flex items-center gap-1">
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-[#E37500]" />
                         <span>{stay.region}</span>
                       </p>
@@ -528,8 +533,8 @@ export default function PlanTripPage() {
                     {/* Highlights bullet list */}
                     <div className="pt-2 border-t border-neutral-200 dark:border-white/10 space-y-1">
                       {stay.highlights.map((h, i) => (
-                        <div key={i} className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
-                          <Check className="w-3.5 h-3.5 text-[#E37500] shrink-0" />
+                        <div key={i} className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300">
+                          <Check className="w-3 h-3 text-[#E37500] shrink-0" />
                           <span>{h}</span>
                         </div>
                       ))}
@@ -541,13 +546,13 @@ export default function PlanTripPage() {
               {/* Optional 3rd Stay Card (+ Add Destination) */}
               {optionalStay && (
                 <div
-                  className={`group rounded-3xl overflow-hidden border transition-all duration-300 flex flex-col justify-between relative ${
+                  className={`group rounded-2xl overflow-hidden border transition-all duration-300 flex flex-col justify-between relative shadow-[0_4px_16px_rgba(0,0,0,0.05)] ${
                     isOptionalActive
-                      ? 'bg-neutral-50 dark:bg-[#0E0E0E] border-[#E37500] shadow-md shadow-[#E37500]/15'
-                      : 'bg-neutral-50/80 dark:bg-[#0E0E0E]/80 border-dashed border-neutral-300 dark:border-white/20 hover:border-[#E37500]/60'
+                      ? 'bg-white dark:bg-[#0B0B0B] border-[#E37500] shadow-[#E37500]/15'
+                      : 'bg-white dark:bg-[#0B0B0B] border-dashed border-neutral-300 dark:border-white/20 hover:border-[#E37500]/60'
                   }`}
                 >
-                  <div className="w-full h-52 sm:h-56 relative overflow-hidden bg-neutral-200 dark:bg-neutral-900">
+                  <div className="w-full h-44 sm:h-48 relative overflow-hidden bg-neutral-200 dark:bg-neutral-900">
                     <img
                       src={optionalStay.image}
                       alt={optionalStay.hotelName}
@@ -585,15 +590,15 @@ export default function PlanTripPage() {
                     )}
                   </div>
 
-                  <div className="p-5 space-y-3">
+                  <div className="p-3.5 sm:p-4 space-y-2.5 flex-1 flex flex-col justify-between">
                     <div className="space-y-1">
                       <span className="text-[10px] text-[#E37500] font-bold uppercase tracking-wider">
                         {optionalStay.hotelTier}
                       </span>
-                      <h3 className="font-serif text-lg font-bold text-neutral-900 dark:text-white leading-snug">
+                      <h3 className="font-serif text-base sm:text-[17px] font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors leading-snug">
                         {optionalStay.hotelName}
                       </h3>
-                      <p className="text-xs text-neutral-400 flex items-center gap-1">
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-[#E37500]" />
                         <span>{optionalStay.region}</span>
                       </p>
@@ -601,8 +606,8 @@ export default function PlanTripPage() {
 
                     <div className="pt-2 border-t border-neutral-200 dark:border-white/10 space-y-1">
                       {optionalStay.highlights.map((h, i) => (
-                        <div key={i} className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
-                          <Check className="w-3.5 h-3.5 text-[#E37500] shrink-0" />
+                        <div key={i} className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300">
+                          <Check className="w-3 h-3 text-[#E37500] shrink-0" />
                           <span>{h}</span>
                         </div>
                       ))}
@@ -616,7 +621,7 @@ export default function PlanTripPage() {
           {/* ============================================================ */}
           {/* WHAT'S INCLUDED BESPOKE PERKS */}
           {/* ============================================================ */}
-          <section className="p-7 sm:p-9 rounded-3xl bg-neutral-50 dark:bg-[#0E0E0E] border border-neutral-200 dark:border-white/10 space-y-4 shadow-xs">
+          <section className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 space-y-3 shadow-[0_4px_16px_rgba(0,0,0,0.05)]">
             <h3 className="font-serif text-lg font-bold text-neutral-900 dark:text-white">
               Every curated itinerary includes
             </h3>
@@ -664,10 +669,10 @@ export default function PlanTripPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={handleOpenConcierge}
-              className="px-6 sm:px-8 py-3 rounded-2xl bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all shadow-md shadow-[#E37500]/25 flex items-center gap-2 hover:scale-105 active:scale-95"
+              className="px-5 sm:px-7 py-2.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all shadow-md shadow-[#E37500]/25 flex items-center gap-1.5 hover:scale-105 active:scale-95"
             >
               <span>Send to my designer</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -679,6 +684,7 @@ export default function PlanTripPage() {
         onClose={() => setIsEnquiryOpen(false)}
         initialDestination={enquiryDestination}
         initialTripType={enquiryTripType}
+        companyInfo={cmsData.companyInfo}
       />
 
       {/* Wishlist Modal */}

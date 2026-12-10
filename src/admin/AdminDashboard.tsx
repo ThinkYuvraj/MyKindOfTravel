@@ -34,13 +34,7 @@ import {
   Image as ImageIcon,
   Compass,
   Camera,
-  RefreshCw,
   Search,
-  UserCheck,
-  ShieldCheck,
-  PhoneCall,
-  Award,
-  Heart,
   GitBranch,
 } from 'lucide-react';
 import { SectionsManager } from './SectionsManager';
@@ -49,7 +43,7 @@ import { CredentialsManager } from './CredentialsManager';
 import { GalleryManager } from './GalleryManager';
 import { PlacesManager } from './PlacesManager';
 import { ImageUploadField } from './ImageUploadField';
-import { useCms } from '../context/CmsContext';
+import { useCms, CmsData } from '../context/CmsContext';
 import { CURATED_PLACES_DATA } from '../data/curatedPlacesData';
 import {
   DESTINATIONS,
@@ -64,11 +58,20 @@ import {
 type Tab = 'sections' | 'hero' | 'destinations' | 'packages' | 'places' | 'gallery' | 'content' | 'leads' | 'settings';
 
 export default function AdminDashboard() {
-  const { cmsData, publishCms, syncToGitHub, lastPublishedAt: serverLastPublishedAt } = useCms();
+  const {
+    cmsData,
+    publishCms,
+    syncToGitHub,
+    lastPublishedAt: serverLastPublishedAt,
+    adminToken,
+    adminEmail,
+    logoutAdmin,
+  } = useCms();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [gitSyncing, setGitSyncing] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saveBanner, setSaveBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('sections');
@@ -93,6 +96,7 @@ export default function AdminDashboard() {
           'howItWorks',
           'destinations',
           'experiences',
+          'vipPrivileges',
           'packages',
           'gallery',
           'testimonials',
@@ -115,12 +119,39 @@ export default function AdminDashboard() {
   const [whyUsPillars, setWhyUsPillars] = useState<WhyUsPillar[]>(cmsData.whyUsPillars || []);
 
   useEffect(() => {
-    if (localStorage.getItem('isAdminLoggedIn') !== 'true') {
-      navigate('/admin/login');
-    } else {
-      fetchData();
-    }
-  }, [navigate]);
+    let cancelled = false;
+    const verifyAndLoad = async () => {
+      if (!adminToken) {
+        navigate('/admin/login');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/verify', {
+          headers: { Authorization: `Bearer ${adminToken}` },
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          if (!cancelled) {
+            logoutAdmin();
+            navigate('/admin/login');
+          }
+          return;
+        }
+        if (!cancelled) {
+          await fetchData();
+        }
+      } catch {
+        if (!cancelled) {
+          logoutAdmin();
+          navigate('/admin/login');
+        }
+      }
+    };
+    verifyAndLoad();
+    return () => {
+      cancelled = true;
+    };
+  }, [adminToken, logoutAdmin, navigate]);
 
   const fetchData = async () => {
     try {
@@ -199,30 +230,64 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (overrideData?: Partial<CmsData>) => {
     setSaving(true);
     setSaveBanner(null);
     try {
-      const cleanHeroTitle = heroTitle?.trim() || sectionHeaders?.hero?.title?.trim() || 'EXPLORE. DREAM. DISCOVER.';
+      const mergedHeadersSource = overrideData?.sectionHeaders ?? sectionHeaders;
+      const cleanHeroTitle =
+        (overrideData?.heroTitle ?? heroTitle)?.trim() ||
+        mergedHeadersSource?.hero?.title?.trim() ||
+        'EXPLORE. DREAM. DISCOVER.';
       const cleanHeroSubtitle =
-        heroSubtitle?.trim() ||
-        sectionHeaders?.hero?.subtitle?.trim() ||
+        (overrideData?.heroSubtitle ?? heroSubtitle)?.trim() ||
+        mergedHeadersSource?.hero?.subtitle?.trim() ||
         "Handcrafted luxury holidays, private European chalets, honeymoon cliffside villas, and bespoke journeys tailored for India's discerning travellers.";
-      const cleanHeroBadge = heroBadge?.trim() || sectionHeaders?.hero?.badge?.trim() || 'My Kind of Travel • Bespoke Journeys';
-      const cleanHeroBg = heroBgImage?.trim() || sectionHeaders?.hero?.image || '';
-      const cleanPrimaryBtn = primaryButton?.trim() || 'START EXPLORING';
-      const cleanSecondaryBtn = secondaryButton?.trim() || 'PLAN TRIP';
+      const cleanHeroBadge =
+        (overrideData?.heroBadge ?? heroBadge)?.trim() ||
+        mergedHeadersSource?.hero?.badge?.trim() ||
+        'My Kind of Travel • Bespoke Journeys';
+      const cleanHeroBg =
+        (overrideData?.heroBgImage ?? heroBgImage)?.trim() ||
+        mergedHeadersSource?.hero?.image ||
+        '';
+      const cleanPrimaryBtn =
+        (overrideData?.primaryButton ?? primaryButton)?.trim() ||
+        mergedHeadersSource?.hero?.primaryButton?.trim() ||
+        'START EXPLORING';
+      const cleanSecondaryBtn =
+        (overrideData?.secondaryButton ?? secondaryButton)?.trim() ||
+        mergedHeadersSource?.hero?.secondaryButton?.trim() ||
+        'PLAN TRIP';
 
       const mergedSectionHeaders = {
-        ...sectionHeaders,
+        ...mergedHeadersSource,
         hero: {
-          ...(sectionHeaders?.hero || {}),
+          ...(mergedHeadersSource?.hero || {}),
           badge: cleanHeroBadge,
           title: cleanHeroTitle,
           subtitle: cleanHeroSubtitle,
           image: cleanHeroBg,
+          primaryButton: cleanPrimaryBtn,
+          secondaryButton: cleanSecondaryBtn,
         },
       };
+
+      const sanitizedDestinations = (overrideData?.destinations ?? destinations).map((d) => ({
+        ...d,
+        highlights: (d.highlights || []).map((h) => h.trim()).filter(Boolean),
+      }));
+
+      const sanitizedPackages = (overrideData?.packages ?? packages).map((p) => ({
+        ...p,
+        features: (p.features || []).map((f) => f.trim()).filter(Boolean),
+        inclusions: (p.inclusions || []).map((inc) => inc.trim()).filter(Boolean),
+      }));
+
+      const sanitizedPillars = (overrideData?.experiencePillars ?? experiencePillars).map((ep) => ({
+        ...ep,
+        highlights: (ep.highlights || []).map((h) => h.trim()).filter(Boolean),
+      }));
 
       const result = await publishCms({
         heroTitle: cleanHeroTitle,
@@ -231,24 +296,25 @@ export default function AdminDashboard() {
         heroBgImage: cleanHeroBg,
         primaryButton: cleanPrimaryBtn,
         secondaryButton: cleanSecondaryBtn,
-        sectionOrder,
-        sectionVisibility,
-        destinations,
-        packages,
-        places,
-        marquee,
-        testimonials,
-        experiencePillars,
-        gallery,
-        customSections,
-        companyInfo,
+        sectionOrder: overrideData?.sectionOrder ?? sectionOrder,
+        sectionVisibility: overrideData?.sectionVisibility ?? sectionVisibility,
+        destinations: sanitizedDestinations,
+        packages: sanitizedPackages,
+        places: overrideData?.places ?? places,
+        marquee: overrideData?.marquee ?? marquee,
+        testimonials: overrideData?.testimonials ?? testimonials,
+        experiencePillars: sanitizedPillars,
+        gallery: overrideData?.gallery ?? gallery,
+        customSections: overrideData?.customSections ?? customSections,
+        companyInfo: overrideData?.companyInfo ?? companyInfo,
         sectionHeaders: mergedSectionHeaders,
-        howItWorksSteps,
-        whyUsPillars,
+        howItWorksSteps: overrideData?.howItWorksSteps ?? howItWorksSteps,
+        whyUsPillars: overrideData?.whyUsPillars ?? whyUsPillars,
       });
 
       if (result.success) {
         setIsDirty(false);
+        setConfirmDiscard(false);
         setSaveBanner({
           type: 'success',
           message: result.message || 'All changes saved & synced live across all pages and open sessions!',
@@ -285,7 +351,7 @@ export default function AdminDashboard() {
           message: `GitHub Push: ${res.message}. Ensure the Node.js server is running.`,
         });
       }
-    } catch (e: any) {
+    } catch {
       setSaveBanner({ type: 'error', message: 'Failed to push to GitHub.' });
     } finally {
       setGitSyncing(false);
@@ -294,7 +360,7 @@ export default function AdminDashboard() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('isAdminLoggedIn');
+    logoutAdmin();
     navigate('/admin/login');
   };
 
@@ -346,19 +412,42 @@ export default function AdminDashboard() {
             )}
           </div>
 
-          {/* Discard Drafts Button if dirty */}
-          {isDirty && (
-            <button
-              onClick={() => {
-                if (confirm('Discard your unsaved draft edits and reload from live site?')) {
-                  fetchData();
-                }
-              }}
-              className="px-3 py-1.5 rounded-full text-xs text-neutral-400 hover:text-white hover:bg-[#1E1E1E] transition-colors cursor-pointer"
-            >
-              Discard Drafts
-            </button>
+          {/* Signed in admin label */}
+          {adminEmail && (
+            <span className="hidden xl:inline-block text-[11px] text-[#A3A3A3]/70 px-2.5 py-1 rounded-full bg-[#181818] border border-[#262626]">
+              {adminEmail}
+            </span>
           )}
+
+          {/* Discard Drafts Button if dirty */}
+          {isDirty &&
+            (confirmDiscard ? (
+              <div className="flex items-center gap-1.5 bg-amber-950/50 border border-amber-500/30 rounded-full px-2.5 py-1">
+                <span className="text-[11px] text-amber-300 font-semibold">Discard drafts?</span>
+                <button
+                  onClick={() => {
+                    setConfirmDiscard(false);
+                    fetchData();
+                  }}
+                  className="px-2 py-0.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold cursor-pointer"
+                >
+                  Confirm
+                </button>
+                <button
+                  onClick={() => setConfirmDiscard(false)}
+                  className="px-2 py-0.5 rounded-full bg-[#262626] hover:bg-[#333333] text-[#A3A3A3] text-[10px] font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmDiscard(true)}
+                className="px-3 py-1.5 rounded-full text-xs text-neutral-400 hover:text-white hover:bg-[#1E1E1E] transition-colors cursor-pointer"
+              >
+                Discard Drafts
+              </button>
+            ))}
 
           <Link
             to="/"
@@ -370,7 +459,7 @@ export default function AdminDashboard() {
           </Link>
 
           <button
-            onClick={handleSave}
+            onClick={() => handleSave()}
             disabled={saving || gitSyncing}
             className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50 shadow-md active:scale-95 cursor-pointer ${
               isDirty
@@ -558,6 +647,7 @@ export default function AdminDashboard() {
             { id: 'hero', label: 'Hero' },
             { id: 'destinations', label: 'Destinations' },
             { id: 'packages', label: 'Packages' },
+            { id: 'places', label: 'Places' },
             { id: 'gallery', label: 'Gallery' },
             { id: 'content', label: 'Stories' },
             { id: 'leads', label: 'Inquiries' },
@@ -565,7 +655,7 @@ export default function AdminDashboard() {
           ].map((t) => (
             <button
               key={t.id}
-              onClick={() => setActiveTab(t.id as any)}
+              onClick={() => setActiveTab(t.id as Tab)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
                 activeTab === t.id
                   ? 'bg-[#E37500] text-white'
@@ -861,6 +951,7 @@ function DestinationsManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickImageDestId, setQuickImageDestId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const handleAdd = () => {
     const newDest: DestinationItem = {
@@ -883,10 +974,9 @@ function DestinationsManager({
     setDestinations(destinations.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to remove this destination?')) {
-      setDestinations(destinations.filter((d) => d.id !== id));
-    }
+  const handleConfirmDelete = (id: string) => {
+    setDestinations(destinations.filter((d) => d.id !== id));
+    setConfirmDeleteId(null);
   };
 
   const filteredDestinations = destinations.filter((dest) => {
@@ -1085,12 +1175,29 @@ function DestinationsManager({
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
-                  <button
-                    onClick={() => handleDelete(dest.id)}
-                    className="p-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {confirmDeleteId === dest.id ? (
+                    <div className="flex items-center gap-1 bg-red-950/60 border border-red-500/30 rounded-lg px-2 py-1">
+                      <button
+                        onClick={() => handleConfirmDelete(dest.id)}
+                        className="px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2 py-1 rounded bg-[#262626] hover:bg-[#333333] text-[#A3A3A3] text-[10px] font-bold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmDeleteId(dest.id)}
+                      className="p-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -1154,6 +1261,7 @@ function PackagesManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickImagePkgId, setQuickImagePkgId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const handleAdd = () => {
     const newPkg: TravelPackage = {
@@ -1181,10 +1289,9 @@ function PackagesManager({
     setPackages(packages.map((p) => (p.id === id ? { ...p, [field]: value } : p)));
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to remove this package?')) {
-      setPackages(packages.filter((p) => p.id !== id));
-    }
+  const handleConfirmDelete = (id: string) => {
+    setPackages(packages.filter((p) => p.id !== id));
+    setConfirmDeleteId(null);
   };
 
   const filteredPackages = packages.filter((pkg) => {
@@ -1387,12 +1494,29 @@ function PackagesManager({
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
-                  <button
-                    onClick={() => handleDelete(pkg.id)}
-                    className="p-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {confirmDeleteId === pkg.id ? (
+                    <div className="flex items-center gap-1 bg-red-950/60 border border-red-500/30 rounded-lg px-2 py-1">
+                      <button
+                        onClick={() => handleConfirmDelete(pkg.id)}
+                        className="px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2 py-1 rounded bg-[#262626] hover:bg-[#333333] text-[#A3A3A3] text-[10px] font-bold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmDeleteId(pkg.id)}
+                      className="p-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -1470,6 +1594,7 @@ function ContentManager({
   setWhyUsPillars: React.Dispatch<React.SetStateAction<WhyUsPillar[]>>;
 }) {
   const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const handleAddTestimonial = () => {
     const newTest: TestimonialItem = {
@@ -1490,10 +1615,9 @@ function ContentManager({
     setTestimonials(testimonials.map((t) => (t.id === id ? { ...t, [field]: val } : t)));
   };
 
-  const handleDeleteTestimonial = (id: string) => {
-    if (confirm('Delete this client story?')) {
-      setTestimonials(testimonials.filter((t) => t.id !== id));
-    }
+  const handleConfirmDeleteTestimonial = (id: string) => {
+    setTestimonials(testimonials.filter((t) => t.id !== id));
+    setConfirmDeleteId(null);
   };
 
   return (
@@ -1586,12 +1710,29 @@ function ContentManager({
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      onClick={() => handleDeleteTestimonial(t.id)}
-                      className="p-1.5 bg-red-950/40 text-red-400 rounded-md"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {confirmDeleteId === t.id ? (
+                      <div className="flex items-center gap-1 bg-red-950/60 border border-red-500/30 rounded-md px-1.5 py-0.5">
+                        <button
+                          onClick={() => handleConfirmDeleteTestimonial(t.id)}
+                          className="px-1.5 py-0.5 rounded bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-1.5 py-0.5 rounded bg-[#262626] hover:bg-[#333333] text-[#A3A3A3] text-[10px] font-bold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setConfirmDeleteId(t.id)}
+                        className="p-1.5 bg-red-950/40 text-red-400 rounded-md cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

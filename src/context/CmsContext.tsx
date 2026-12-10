@@ -97,6 +97,10 @@ interface CmsContextType {
   lastPublishedAt: string | null;
   hasUnsavedChanges: boolean;
   setHasUnsavedChanges: (val: boolean) => void;
+  adminToken: string | null;
+  adminEmail: string | null;
+  setAdminSession: (token: string, email: string) => void;
+  logoutAdmin: () => void;
   refreshCms: () => Promise<void>;
   publishCms: (dataToPublish: Partial<CmsData>) => Promise<{ success: boolean; message?: string; git?: any }>;
   syncToGitHub: () => Promise<{ success: boolean; pushed: boolean; message: string; commitHash?: string }>;
@@ -154,6 +158,18 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [isLoading, setIsLoading] = useState(true);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+
+  const setAdminSession = useCallback((token: string, email: string) => {
+    setAdminToken(token);
+    setAdminEmail(email);
+  }, []);
+
+  const logoutAdmin = useCallback(() => {
+    setAdminToken(null);
+    setAdminEmail(null);
+  }, []);
 
   // Synchronize state across browser tabs & sessions
   const applyCmsPayload = useCallback((payload: Partial<CmsData>) => {
@@ -276,18 +292,30 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
 
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (adminToken) {
+          headers.Authorization = `Bearer ${adminToken}`;
+        }
+
         const res = await fetch('/api/cms', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(mergedPayload),
         });
 
         const contentType = res.headers.get('content-type') || '';
         const isJson = contentType.includes('application/json');
 
+        if (res.status === 401 || res.status === 403) {
+          logoutAdmin();
+          return {
+            success: false,
+            message: 'Admin session expired or unauthorized. Please sign in again.',
+          };
+        }
+
         if (!isJson) {
-          // Server returned HTML (e.g. index.html from SPA rewrite or Apache 404/500 page)
-          // Persist locally so user edits are NEVER lost
+          // Server returned HTML (e.g. index.html from SPA rewrite)
           applyCmsPayload(mergedPayload);
           setHasUnsavedChanges(false);
 
@@ -310,7 +338,10 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || `Server error (${res.status}) while saving CMS data`);
+          return {
+            success: false,
+            message: errData.error || `Server error (${res.status}) while saving CMS data`,
+          };
         }
 
         const json = await res.json();
@@ -359,15 +390,27 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
     },
-    [cmsData, applyCmsPayload]
+    [cmsData, adminToken, applyCmsPayload, logoutAdmin]
   );
 
   const syncToGitHub = useCallback(async () => {
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (adminToken) {
+        headers.Authorization = `Bearer ${adminToken}`;
+      }
       const res = await fetch('/api/cms/git-push', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
       });
+      if (res.status === 401 || res.status === 403) {
+        logoutAdmin();
+        return {
+          success: false,
+          pushed: false,
+          message: 'Admin session expired or unauthorized. Please sign in again.',
+        };
+      }
       const contentType = res.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
         return {
@@ -384,7 +427,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: e?.message || 'Network error triggering git push',
       };
     }
-  }, []);
+  }, [adminToken, logoutAdmin]);
 
   const heroData = useMemo(
     () => ({
@@ -412,6 +455,10 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       lastPublishedAt: cmsData.lastPublishedAt || null,
       hasUnsavedChanges,
       setHasUnsavedChanges,
+      adminToken,
+      adminEmail,
+      setAdminSession,
+      logoutAdmin,
       refreshCms,
       publishCms,
       syncToGitHub,
@@ -430,7 +477,19 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       sectionVisibility: cmsData.sectionVisibility,
       heroData,
     }),
-    [cmsData, isLoading, hasUnsavedChanges, refreshCms, publishCms, syncToGitHub, heroData]
+    [
+      cmsData,
+      isLoading,
+      hasUnsavedChanges,
+      adminToken,
+      adminEmail,
+      setAdminSession,
+      logoutAdmin,
+      refreshCms,
+      publishCms,
+      syncToGitHub,
+      heroData,
+    ]
   );
 
   return <CmsContext.Provider value={value}>{children}</CmsContext.Provider>;

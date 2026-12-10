@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useCms } from '../context/CmsContext';
 import {
   Upload,
   Image as ImageIcon,
@@ -8,7 +9,6 @@ import {
   Sparkles,
   ExternalLink,
   X,
-  Eye,
   RefreshCw,
 } from 'lucide-react';
 
@@ -134,6 +134,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
   aspectRatio = 'video',
   placeholder = 'https://images.unsplash.com/...',
 }) => {
+  const { adminToken } = useCms();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'presets' | 'url'>('upload');
   const [urlInput, setUrlInput] = useState('');
@@ -170,22 +171,29 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
       }
       setProcessing(true);
       try {
+        if (!adminToken) {
+          setUploadError('Please sign in to upload video files.');
+          return;
+        }
         const res = await fetch('/api/upload-video', {
           method: 'POST',
-          headers: { 'Content-Type': file.type || 'video/mp4' },
+          headers: {
+            'Content-Type': file.type || 'video/mp4',
+            Authorization: `Bearer ${adminToken}`,
+          },
           body: file,
         });
         if (res.ok) {
           const data = await res.json();
           if (data.videoUrl) {
             onChange(data.videoUrl);
-            setProcessing(false);
             setIsOpen(false);
             return;
           }
         }
-        setUploadError('Failed to upload video file to server.');
-      } catch (e) {
+        const errData = await res.json().catch(() => ({}));
+        setUploadError(errData.error || 'Failed to upload video file to server.');
+      } catch {
         setUploadError('Error uploading video file.');
       } finally {
         setProcessing(false);

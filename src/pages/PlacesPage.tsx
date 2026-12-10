@@ -14,7 +14,6 @@ import { ScrollPaginationFooter } from '../components/ScrollPaginationFooter';
 import {
   Search,
   MapPin,
-  Camera,
   Compass,
   ArrowUpRight,
   Heart,
@@ -22,17 +21,14 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  SlidersHorizontal,
   CheckCircle2,
   Calendar,
   Clock,
   Plane,
   Award,
-  ShieldCheck,
   PhoneCall,
   Crown,
   Eye,
-  Share2,
 } from 'lucide-react';
 
 export interface EnrichedPlace {
@@ -388,7 +384,9 @@ export default function PlacesPage() {
 
   // Wishlist Context
   const { toggleDestinationWishlist, isDestinationSaved } = useWishlist();
-  const { places: cmsPlaces } = useCms();
+  const { places: cmsPlaces, cmsData } = useCms();
+  const customTitle = cmsData.sectionHeaders?.gallery?.title?.trim();
+  const customSubtitle = cmsData.sectionHeaders?.gallery?.subtitle?.trim();
 
   // Caret Carousel Refs for themed carousels
   const overwaterCarouselRef = useRef<HTMLDivElement>(null);
@@ -509,73 +507,72 @@ export default function PlacesPage() {
   };
 
   // Spotlight Sanctuary of the Season
-  const spotlightPlace = CURATED_PLACES_DATA[0]; // Soneva Jani
+  const spotlightPlace = cmsPlaces[0] || CURATED_PLACES_DATA[0];
 
   return (
     <div className="min-h-screen bg-white dark:bg-black text-neutral-900 dark:text-white flex flex-col font-sans transition-colors duration-300">
       {/* Navbar */}
-      <Navbar onPlanTrip={() => setIsEnquiryOpen(true)} />
+      <Navbar
+        onPlanTrip={() => setIsEnquiryOpen(true)}
+        onSelectDestination={() => navigate('/destinations')}
+      />
 
-      <main className="flex-1 pt-28 sm:pt-36 pb-24 space-y-16 sm:space-y-20">
+      <main className="flex-1 pt-24 sm:pt-28 pb-16 space-y-10 sm:space-y-12">
         
         {/* ============================================================ */}
-        {/* HERO SECTION */}
+        {/* HERO SECTION - Left-aligned matching Homepage config */}
         {/* ============================================================ */}
         <section className="section-container">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-6 border-b border-neutral-200 dark:border-white/10">
-            <div className="max-w-3xl space-y-5">
-              {/* Breadcrumb / Top Badge */}
-              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-neutral-100 dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-[#E37500] text-xs font-bold uppercase tracking-widest shadow-xs">
-                <Crown className="w-3.5 h-3.5 text-[#E37500]" />
-                <span>The Global Places Portfolio</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#E37500]/40" />
-                <span className="text-neutral-500 dark:text-neutral-400 font-normal">
-                  {CURATED_PLACES_DATA.length} Verified Sanctuaries
-                </span>
-              </div>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-5 border-b border-neutral-200 dark:border-white/10">
+            <div className="max-w-3xl space-y-2 text-left flex flex-col items-start">
+              {customTitle ? (
+                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white leading-tight">
+                  {customTitle}
+                </h1>
+              ) : (
+                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white leading-tight">
+                  Curated by Us,{' '}
+                  <span className="italic font-serif text-[#E37500] font-normal">
+                    Experienced by You
+                  </span>
+                </h1>
+              )}
 
-              <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900 dark:text-white leading-[1.12]">
-                Curated Places & <br className="hidden sm:inline" />
-                <span className="italic font-serif text-[#E37500] font-normal">
-                  Private Sanctuaries
-                </span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-2xl font-normal">
-                A hand-selected global directory of overwater lagoons, cliffside infinity villas, panoramic glacier rail cars, and secluded royal estates. Every property is vetted personally by our founders to guarantee genuine luxury, absolute privacy, and effortless execution.
+              <p className="text-xs sm:text-sm lg:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed max-w-3xl font-normal">
+                {customSubtitle || 'Real travel snapshots captured across private chalets, cliffside villas, and bespoke European journeys.'}
               </p>
 
-              {/* Trust & Prestige Badges */}
-              <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-neutral-400">
+              {/* Trust Badges */}
+              <div className="pt-1 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#E37500]" />
-                  <span>100% Founder Vetted</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#E37500]" />
+                  <span>{cmsPlaces.length} Verified Sanctuaries</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Crown className="w-4 h-4 text-[#E37500]" />
+                  <Crown className="w-3.5 h-3.5 text-[#E37500]" />
                   <span>VIP Privileges & Upgrades</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <PhoneCall className="w-4 h-4 text-[#E37500]" />
-                  <span>24/7 Dedicated Butler</span>
+                  <PhoneCall className="w-3.5 h-3.5 text-[#E37500]" />
+                  <span>24/7 Dedicated Concierge</span>
                 </span>
               </div>
             </div>
 
             {/* Quick Action CTAs */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
               <button
                 onClick={() => handlePlanForPlace('Bespoke Sanctuary Curation')}
-                className="px-6 py-3 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all hover:scale-105 active:scale-95"
+                className="px-5 py-2.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all hover:scale-105 active:scale-95"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-3.5 h-3.5" />
                 <span>Request Custom Sourcing</span>
               </button>
               <button
                 onClick={() => navigate('/destinations')}
-                className="px-5 py-3 rounded-full bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-900 dark:text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all border border-neutral-200 dark:border-white/10 shadow-xs"
+                className="px-4 py-2.5 rounded-full bg-white dark:bg-[#0E0E0E] hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-900 dark:text-white text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all border border-neutral-200 dark:border-white/10 shadow-xs"
               >
-                <Compass className="w-4 h-4 text-[#E37500]" />
+                <Compass className="w-3.5 h-3.5 text-[#E37500]" />
                 <span>View Full Itineraries</span>
               </button>
             </div>
@@ -586,7 +583,7 @@ export default function PlacesPage() {
         {/* SPOTLIGHT SANCTUARY OF THE SEASON BANNER */}
         {/* ============================================================ */}
         <section className="section-container">
-          <div className="relative rounded-3xl overflow-hidden bg-black text-white shadow-2xl border border-neutral-800">
+          <div className="relative rounded-2xl overflow-hidden bg-black text-white shadow-lg border border-neutral-800">
             {/* Background Image with Dark Vignette */}
             <div className="absolute inset-0 z-0">
               <img
@@ -594,39 +591,39 @@ export default function PlacesPage() {
                 alt={spotlightPlace.title}
                 className="w-full h-full object-cover object-center opacity-65 scale-105 transition-transform duration-1000 hover:scale-100"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
             </div>
 
             {/* Content Container */}
-            <div className="relative z-10 p-6 sm:p-10 lg:p-14 max-w-3xl space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E37500] text-white text-[11px] font-bold uppercase tracking-widest shadow-md">
-                <Crown className="w-3.5 h-3.5" />
-                <span>Sanctuary Spotlight of the Season</span>
+            <div className="relative z-10 p-4 sm:p-5 lg:p-6 max-w-2xl space-y-2">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E37500] text-white text-[9.5px] font-bold uppercase tracking-widest shadow-sm">
+                <Crown className="w-3 h-3" />
+                <span>Sanctuary Spotlight</span>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs text-[#E37500] font-semibold">
-                  <MapPin className="w-4 h-4" />
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#E37500] font-semibold">
+                  <MapPin className="w-3.5 h-3.5" />
                   <span>{spotlightPlace.location}</span>
                   <span className="text-white/40">·</span>
-                  <span className="text-white/80">{spotlightPlace.propertySubtitle}</span>
+                  <span className="text-white/80 truncate">{spotlightPlace.propertySubtitle}</span>
                 </div>
-                <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold leading-tight drop-shadow-md">
+                <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold leading-tight drop-shadow-md">
                   {spotlightPlace.title}
                 </h2>
               </div>
 
-              <p className="text-sm sm:text-base text-neutral-200 leading-relaxed font-normal">
+              <p className="text-xs sm:text-sm text-neutral-200 leading-relaxed font-normal line-clamp-2">
                 {spotlightPlace.caption}
               </p>
 
               {/* Highlights Pill Badges */}
-              <div className="flex flex-wrap gap-2 pt-1">
-                {spotlightPlace.highlights.map((h, i) => (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {spotlightPlace.highlights.slice(0, 3).map((h, i) => (
                   <span
                     key={i}
-                    className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-white text-xs font-medium border border-white/20"
+                    className="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md text-white text-[10.5px] font-medium border border-white/20"
                   >
                     ✦ {h}
                   </span>
@@ -634,33 +631,33 @@ export default function PlacesPage() {
               </div>
 
               {/* Bottom Details Row */}
-              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/20">
+              <div className="pt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/20">
                 <div className="space-y-0.5">
-                  <span className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">
-                    Best Season to Visit
+                  <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
+                    Best Season
                   </span>
-                  <p className="text-xs sm:text-sm font-semibold text-white">
+                  <p className="text-xs font-semibold text-white">
                     {spotlightPlace.bestSeason} · {spotlightPlace.idealStay}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => {
                       const idx = CURATED_PLACES_DATA.findIndex((p) => p.id === spotlightPlace.id);
                       setActiveLightboxIndex(idx >= 0 ? idx : 0);
                     }}
-                    className="px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold uppercase tracking-wider backdrop-blur-md border border-white/25 flex items-center gap-1.5 transition-all"
+                    className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold uppercase tracking-wider backdrop-blur-md border border-white/25 flex items-center gap-1.5 transition-all"
                   >
-                    <Eye className="w-4 h-4" />
+                    <Eye className="w-3.5 h-3.5" />
                     <span>Inspect</span>
                   </button>
                   <button
                     onClick={() => handlePlanForPlace(spotlightPlace.location, spotlightPlace.title)}
-                    className="px-6 py-2.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg hover:scale-105 active:scale-95 flex items-center gap-2"
+                    className="px-4 py-1.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white text-[10.5px] font-bold uppercase tracking-wider transition-all shadow-md hover:scale-105 active:scale-95 flex items-center gap-1.5"
                   >
-                    <span>Plan Sanctuary Journey</span>
-                    <ArrowUpRight className="w-4 h-4" />
+                    <span>Plan Journey</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -688,18 +685,18 @@ export default function PlacesPage() {
             {/* Caret Controls */}
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => scrollCarousel(overwaterCarouselRef, -380)}
-                className="w-9 h-9 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
+                onClick={() => scrollCarousel(overwaterCarouselRef, -280)}
+                className="w-6 h-6 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
                 aria-label="Previous overwater place"
               >
-                <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
+                <ChevronLeft className="w-3 h-3 stroke-[2.5]" />
               </button>
               <button
-                onClick={() => scrollCarousel(overwaterCarouselRef, 380)}
-                className="w-9 h-9 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
+                onClick={() => scrollCarousel(overwaterCarouselRef, 280)}
+                className="w-6 h-6 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
                 aria-label="Next overwater place"
               >
-                <ChevronRight className="w-5 h-5 stroke-[2.5]" />
+                <ChevronRight className="w-3 h-3 stroke-[2.5]" />
               </button>
             </div>
           </div>
@@ -707,27 +704,37 @@ export default function PlacesPage() {
           {/* Carousel Track */}
           <div
             ref={overwaterCarouselRef}
-            className="flex gap-6 overflow-x-auto pb-4 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
           >
             {overwaterPlaces.map((place) => {
               const isSaved = isDestinationSaved(place.id);
-              const idx = CURATED_PLACES_DATA.findIndex((p) => p.id === place.id);
+              const idx = filteredPlaces.findIndex((p) => p.id === place.id);
 
               return (
                 <div
                   key={place.id}
-                  onClick={() => setActiveLightboxIndex(idx >= 0 ? idx : 0)}
-                  className="group rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 bg-neutral-50 dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-xs flex flex-col relative shrink-0 w-[85vw] sm:w-[360px] snap-start"
+                  onClick={() => {
+                    if (idx >= 0) setActiveLightboxIndex(idx);
+                    else {
+                      setSelectedCategory('All');
+                      setSelectedRegion('All');
+                      setSelectedTheme('all');
+                      setSearchQuery('');
+                      const fallbackIdx = cmsPlaces.findIndex((p) => p.id === place.id);
+                      setActiveLightboxIndex(fallbackIdx >= 0 ? fallbackIdx : 0);
+                    }
+                  }}
+                  className="group rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-[0_4px_16px_rgba(0,0,0,0.05)] flex flex-col relative shrink-0 w-[68vw] xs:w-[235px] sm:w-[250px] lg:w-[265px] snap-start"
                 >
-                  <div className="w-full aspect-[4/3] overflow-hidden relative bg-neutral-100 dark:bg-[#111111]">
+                  <div className="w-full h-36 sm:h-40 overflow-hidden relative bg-neutral-100 dark:bg-[#111111]">
                     <GlassImage
                       src={place.image}
                       alt={place.title}
                       containerClassName="w-full h-full"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
-                    <div className="absolute top-3 inset-x-3 flex items-center justify-between z-10">
-                      <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider border border-white/20">
+                    <div className="absolute top-2 inset-x-2 flex items-center justify-between z-10">
+                      <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[9px] font-bold uppercase tracking-wider border border-white/20">
                         {place.country}
                       </span>
                       <button
@@ -739,29 +746,29 @@ export default function PlacesPage() {
                           isSaved ? 'bg-[#E37500] text-white' : 'bg-black/50 text-white hover:bg-black/75'
                         }`}
                       >
-                        <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                        <Heart className={`w-3 h-3 ${isSaved ? 'fill-current' : ''}`} />
                       </button>
                     </div>
                   </div>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                  <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs text-[#E37500] font-semibold">
+                      <div className="flex items-center justify-between text-[10px] text-[#E37500] font-semibold">
                         <span className="flex items-center gap-1 truncate">
-                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <MapPin className="w-3 h-3 shrink-0" />
                           <span className="truncate">{place.location}</span>
                         </span>
                       </div>
-                      <h3 className="font-serif text-lg font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors line-clamp-1">
+                      <h3 className="font-serif text-sm sm:text-[15px] font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors line-clamp-1">
                         {place.title}
                       </h3>
-                      <p className="text-xs text-neutral-600 dark:text-neutral-300 line-clamp-2 leading-relaxed">
+                      <p className="text-[11.5px] text-neutral-600 dark:text-neutral-300 line-clamp-2 leading-snug">
                         {place.caption}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-neutral-200 dark:border-white/10 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                    <div className="pt-2 border-t border-neutral-200 dark:border-white/10 flex items-center justify-between">
+                      <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate pr-2">
                         {place.idealStay}
                       </span>
                       <button
@@ -769,7 +776,7 @@ export default function PlacesPage() {
                           e.stopPropagation();
                           handlePlanForPlace(place.location, place.title);
                         }}
-                        className="px-3.5 py-1 rounded-full bg-[#E37500] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#C66500] transition-all"
+                        className="px-3 py-1 rounded-full bg-[#E37500] text-white text-[9.5px] font-bold uppercase tracking-wider hover:bg-[#C66500] transition-all shrink-0"
                       >
                         Plan
                       </button>
@@ -801,18 +808,18 @@ export default function PlacesPage() {
             {/* Caret Controls */}
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => scrollCarousel(alpineCarouselRef, -380)}
-                className="w-9 h-9 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
+                onClick={() => scrollCarousel(alpineCarouselRef, -280)}
+                className="w-6 h-6 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
                 aria-label="Previous alpine place"
               >
-                <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
+                <ChevronLeft className="w-3 h-3 stroke-[2.5]" />
               </button>
               <button
-                onClick={() => scrollCarousel(alpineCarouselRef, 380)}
-                className="w-9 h-9 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
+                onClick={() => scrollCarousel(alpineCarouselRef, 280)}
+                className="w-6 h-6 rounded-full bg-white dark:bg-[#111111] border border-neutral-200 dark:border-white/20 text-neutral-900 dark:text-white flex items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all shadow-xs active:scale-95"
                 aria-label="Next alpine place"
               >
-                <ChevronRight className="w-5 h-5 stroke-[2.5]" />
+                <ChevronRight className="w-3 h-3 stroke-[2.5]" />
               </button>
             </div>
           </div>
@@ -820,27 +827,37 @@ export default function PlacesPage() {
           {/* Carousel Track */}
           <div
             ref={alpineCarouselRef}
-            className="flex gap-6 overflow-x-auto pb-4 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
           >
             {alpinePlaces.map((place) => {
               const isSaved = isDestinationSaved(place.id);
-              const idx = CURATED_PLACES_DATA.findIndex((p) => p.id === place.id);
+              const idx = filteredPlaces.findIndex((p) => p.id === place.id);
 
               return (
                 <div
                   key={place.id}
-                  onClick={() => setActiveLightboxIndex(idx >= 0 ? idx : 0)}
-                  className="group rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 bg-neutral-50 dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-xs flex flex-col relative shrink-0 w-[85vw] sm:w-[360px] snap-start"
+                  onClick={() => {
+                    if (idx >= 0) setActiveLightboxIndex(idx);
+                    else {
+                      setSelectedCategory('All');
+                      setSelectedRegion('All');
+                      setSelectedTheme('all');
+                      setSearchQuery('');
+                      const fallbackIdx = cmsPlaces.findIndex((p) => p.id === place.id);
+                      setActiveLightboxIndex(fallbackIdx >= 0 ? fallbackIdx : 0);
+                    }
+                  }}
+                  className="group rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-[0_4px_16px_rgba(0,0,0,0.05)] flex flex-col relative shrink-0 w-[68vw] xs:w-[235px] sm:w-[250px] lg:w-[265px] snap-start"
                 >
-                  <div className="w-full aspect-[4/3] overflow-hidden relative bg-neutral-100 dark:bg-[#111111]">
+                  <div className="w-full h-36 sm:h-40 overflow-hidden relative bg-neutral-100 dark:bg-[#111111]">
                     <GlassImage
                       src={place.image}
                       alt={place.title}
                       containerClassName="w-full h-full"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
-                    <div className="absolute top-3 inset-x-3 flex items-center justify-between z-10">
-                      <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider border border-white/20">
+                    <div className="absolute top-2 inset-x-2 flex items-center justify-between z-10">
+                      <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[9px] font-bold uppercase tracking-wider border border-white/20">
                         {place.country}
                       </span>
                       <button
@@ -852,29 +869,29 @@ export default function PlacesPage() {
                           isSaved ? 'bg-[#E37500] text-white' : 'bg-black/50 text-white hover:bg-black/75'
                         }`}
                       >
-                        <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                        <Heart className={`w-3 h-3 ${isSaved ? 'fill-current' : ''}`} />
                       </button>
                     </div>
                   </div>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                  <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs text-[#E37500] font-semibold">
+                      <div className="flex items-center justify-between text-[10px] text-[#E37500] font-semibold">
                         <span className="flex items-center gap-1 truncate">
-                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <MapPin className="w-3 h-3 shrink-0" />
                           <span className="truncate">{place.location}</span>
                         </span>
                       </div>
-                      <h3 className="font-serif text-lg font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors line-clamp-1">
+                      <h3 className="font-serif text-sm sm:text-[15px] font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors line-clamp-1">
                         {place.title}
                       </h3>
-                      <p className="text-xs text-neutral-600 dark:text-neutral-300 line-clamp-2 leading-relaxed">
+                      <p className="text-[11.5px] text-neutral-600 dark:text-neutral-300 line-clamp-2 leading-snug">
                         {place.caption}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-neutral-200 dark:border-white/10 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                    <div className="pt-2 border-t border-neutral-200 dark:border-white/10 flex items-center justify-between">
+                      <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate pr-2">
                         {place.idealStay}
                       </span>
                       <button
@@ -882,7 +899,7 @@ export default function PlacesPage() {
                           e.stopPropagation();
                           handlePlanForPlace(place.location, place.title);
                         }}
-                        className="px-3.5 py-1 rounded-full bg-[#E37500] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#C66500] transition-all"
+                        className="px-3 py-1 rounded-full bg-[#E37500] text-white text-[9.5px] font-bold uppercase tracking-wider hover:bg-[#C66500] transition-all shrink-0"
                       >
                         Plan
                       </button>
@@ -913,17 +930,17 @@ export default function PlacesPage() {
           </div>
 
           {/* Search & Filter Controls Container */}
-          <div className="space-y-4 p-5 sm:p-6 rounded-3xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-white/10 shadow-xs">
+          <div className="space-y-3 p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0E0E0E] border border-neutral-200 dark:border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
             {/* Top row: Search input + Sort By */}
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search places by name, country, feature (e.g. Maldives, Zermatt, slide, private pool)..."
-                  className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/10 text-xs sm:text-sm text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-[#E37500]"
+                  className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-white/10 text-xs text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-[#E37500]"
                 />
                 {searchQuery && (
                   <button
@@ -937,11 +954,11 @@ export default function PlacesPage() {
 
               {/* Sort By Dropdown */}
               <div className="flex items-center gap-2">
-                <span className="text-xs text-neutral-400 whitespace-nowrap font-medium">Sort by:</span>
+                <span className="text-[11px] text-neutral-400 whitespace-nowrap font-medium">Sort by:</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="px-3.5 py-2 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/10 text-xs text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#E37500]"
+                  className="px-3 py-1.5 rounded-xl bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-white/10 text-xs text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#E37500]"
                 >
                   <option value="curator">Curator’s Choice</option>
                   <option value="name">Name (A–Z)</option>
@@ -951,17 +968,17 @@ export default function PlacesPage() {
             </div>
 
             {/* Filter Pills: Categories & Themes */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-3 border-t border-neutral-200 dark:border-white/10">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2.5 border-t border-neutral-200 dark:border-white/10">
               {/* Category Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
-                <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 mr-1">Type:</span>
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mr-1">Type:</span>
                 {CATEGORIES.map((cat) => {
                   const isActive = selectedCategory === cat;
                   return (
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
                         isActive
                           ? 'bg-[#E37500] text-white shadow-xs'
                           : 'text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/5'
@@ -974,15 +991,15 @@ export default function PlacesPage() {
               </div>
 
               {/* Region Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
-                <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 mr-1">Region:</span>
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mr-1">Region:</span>
                 {REGIONS.map((region) => {
                   const isActive = selectedRegion === region;
                   return (
                     <button
                       key={region}
                       onClick={() => setSelectedRegion(region)}
-                      className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold whitespace-nowrap transition-all ${
                         isActive
                           ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-xs'
                           : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -996,15 +1013,15 @@ export default function PlacesPage() {
             </div>
 
             {/* Theme Tags */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-neutral-200 dark:border-white/10">
-              <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 mr-1">Collection:</span>
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pt-2 border-t border-neutral-200 dark:border-white/10">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mr-1">Collection:</span>
               {THEMES.map((theme) => {
                 const isActive = selectedTheme === theme.id;
                 return (
                   <button
                     key={theme.id}
                     onClick={() => setSelectedTheme(theme.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all ${
                       isActive
                         ? 'bg-[#E37500]/15 text-[#E37500] border border-[#E37500]/40 font-bold'
                         : 'text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/5'
@@ -1022,7 +1039,7 @@ export default function PlacesPage() {
           {/* ============================================================ */}
           {filteredPlaces.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6 lg:gap-7 items-stretch">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 items-stretch">
                 {visiblePlaces.map((place) => {
                   const isSaved = isDestinationSaved(place.id);
                   const origIdx = filteredPlaces.findIndex((p) => p.id === place.id);
@@ -1031,10 +1048,10 @@ export default function PlacesPage() {
                     <div
                       key={place.id}
                       onClick={() => setActiveLightboxIndex(origIdx >= 0 ? origIdx : 0)}
-                      className="group rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 bg-neutral-50 dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-xs flex flex-col justify-between relative min-h-[500px] sm:min-h-[520px]"
+                      className="group rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-0.5 backdrop-blur-xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-[0_4px_16px_rgba(0,0,0,0.05)] flex flex-col justify-between relative"
                     >
                     {/* Image Container */}
-                    <div className="w-full h-52 shrink-0 overflow-hidden relative bg-neutral-100 dark:bg-[#111111]">
+                    <div className="w-full h-36 sm:h-40 shrink-0 overflow-hidden relative bg-neutral-100 dark:bg-[#111111]">
                       <GlassImage
                         src={place.image}
                         alt={place.title}
@@ -1043,19 +1060,19 @@ export default function PlacesPage() {
                       />
 
                       {/* Hover Overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-4">
-                        <span className="text-white text-xs font-semibold flex items-center gap-1.5 drop-shadow-md">
-                          <Eye className="w-4 h-4 text-[#E37500]" />
-                          <span>Inspect Full Details</span>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-2.5">
+                        <span className="text-white text-[10.5px] font-semibold flex items-center gap-1 drop-shadow-md">
+                          <Eye className="w-3 h-3 text-[#E37500]" />
+                          <span>Inspect</span>
                         </span>
-                        <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[10px] text-white font-medium border border-white/20">
+                        <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[9px] text-white font-medium border border-white/20">
                           {place.idealStay}
                         </span>
                       </div>
 
                       {/* Top Badges */}
-                      <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2 z-10">
-                        <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider border border-white/20 shadow-xs">
+                      <div className="absolute top-2 inset-x-2 flex items-center justify-between gap-1 z-10">
+                        <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[9px] font-bold uppercase tracking-wider border border-white/20 shadow-xs">
                           {place.category}
                         </span>
 
@@ -1071,41 +1088,36 @@ export default function PlacesPage() {
                           }`}
                           title={isSaved ? 'Remove from shortlist' : 'Save to shortlist'}
                         >
-                          <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                          <Heart className={`w-3 h-3 ${isSaved ? 'fill-current' : ''}`} />
                         </button>
                       </div>
                     </div>
 
                     {/* Content */}
-                    <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs text-neutral-400">
-                          <span className="flex items-center gap-1 font-semibold text-[#E37500]">
-                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] text-neutral-400">
+                          <span className="flex items-center gap-1 font-semibold text-[#E37500] truncate">
+                            <MapPin className="w-3 h-3 shrink-0" />
                             <span className="truncate">{place.location}</span>
                           </span>
-                          <span className="text-[11px] text-neutral-400 font-medium">{place.region}</span>
                         </div>
 
-                        <div className="h-14 flex items-center">
-                          <h3 className="font-serif text-lg sm:text-xl font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors leading-snug line-clamp-2">
-                            {place.title}
-                          </h3>
-                        </div>
+                        <h3 className="font-serif text-sm sm:text-[15px] font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors leading-snug line-clamp-1">
+                          {place.title}
+                        </h3>
 
-                        <div className="h-10 flex items-start">
-                          <p className="text-xs text-neutral-600 dark:text-neutral-300 line-clamp-2 leading-relaxed">
-                            {place.caption}
-                          </p>
-                        </div>
+                        <p className="text-[11.5px] text-neutral-600 dark:text-neutral-300 line-clamp-2 leading-snug">
+                          {place.caption}
+                        </p>
                       </div>
 
-                      {/* Highlights Tag Cloud */}
-                      <div className="flex flex-wrap gap-1.5 pt-1 h-12 overflow-hidden content-start">
-                        {place.highlights.slice(0, 3).map((h, i) => (
+                      {/* Single-line Highlights */}
+                      <div className="flex items-center gap-1 pt-0.5 overflow-hidden">
+                        {place.highlights.slice(0, 2).map((h, i) => (
                           <span
                             key={i}
-                            className="px-2.5 py-0.5 rounded-md bg-white dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-[10px] font-medium text-neutral-600 dark:text-neutral-300"
+                            className="px-2 py-0.5 rounded-md bg-neutral-50 dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-[9.5px] font-medium text-neutral-600 dark:text-neutral-300 truncate"
                           >
                             {h}
                           </span>
@@ -1113,26 +1125,21 @@ export default function PlacesPage() {
                       </div>
 
                       {/* Bottom action row */}
-                      <div className="pt-3 border-t border-neutral-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
-                        <div className="space-y-0.5">
-                          <span className="text-[10px] text-neutral-400 uppercase font-bold tracking-wider">
-                            Best Season
-                          </span>
-                          <p className="text-xs font-medium text-neutral-900 dark:text-white truncate max-w-[130px]">
-                            {place.bestSeason.split('(')[0]}
-                          </p>
-                        </div>
+                      <div className="pt-2 border-t border-neutral-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
+                        <span className="text-[10px] font-medium text-neutral-500 dark:text-neutral-400 truncate">
+                          {place.bestSeason.split('(')[0]}
+                        </span>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               setActiveLightboxIndex(origIdx >= 0 ? origIdx : 0);
                             }}
-                            className="px-3 py-1.5 rounded-full text-xs font-semibold text-neutral-600 dark:text-neutral-300 hover:text-[#E37500] dark:hover:text-[#E37500] flex items-center gap-1 transition-colors cursor-pointer"
+                            className="px-2 py-1 rounded-full text-[10.5px] font-semibold text-neutral-600 dark:text-neutral-300 hover:text-[#E37500] dark:hover:text-[#E37500] flex items-center gap-0.5 transition-colors cursor-pointer"
                           >
                             <span>Inspect</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-[#E37500]" />
+                            <ArrowUpRight className="w-3 h-3 text-[#E37500]" />
                           </button>
 
                           <button
@@ -1140,7 +1147,7 @@ export default function PlacesPage() {
                               e.stopPropagation();
                               handlePlanForPlace(place.location, place.title);
                             }}
-                            className="px-4 py-1.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
+                            className="px-3 py-1 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white text-[10px] font-bold uppercase tracking-wider transition-all shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
                           >
                             Plan
                           </button>
@@ -1196,62 +1203,62 @@ export default function PlacesPage() {
         {/* THE CONCIERGE PROMISE STRIP */}
         {/* ============================================================ */}
         <section className="section-container">
-          <div className="p-8 sm:p-12 rounded-3xl bg-neutral-50 dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 shadow-xs">
-            <div className="max-w-2xl mb-8 space-y-2">
-              <div className="inline-flex items-center gap-2 text-[#E37500] text-xs font-bold uppercase tracking-widest">
-                <Award className="w-4 h-4 text-[#E37500]" />
+          <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.05)]">
+            <div className="max-w-2xl mb-4 space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-[#E37500] text-[10px] font-bold uppercase tracking-widest">
+                <Award className="w-3.5 h-3.5 text-[#E37500]" />
                 <span>The My Kind of Travel Standard</span>
               </div>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
                 Why Reserve Sanctuaries Through Our Concierge
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="space-y-1.5">
+                <div className="w-7 h-7 rounded-lg bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold text-xs">
                   01
                 </div>
-                <h4 className="font-serif text-base font-bold text-neutral-900 dark:text-white">
+                <h4 className="font-serif text-xs sm:text-sm font-bold text-neutral-900 dark:text-white">
                   Founder Vetted
                 </h4>
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                <p className="text-[10.5px] sm:text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
                   Every estate, resort, and rail passage is tested personally. Zero generic aggregator listings.
                 </p>
               </div>
 
-              <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold">
+              <div className="space-y-1.5">
+                <div className="w-7 h-7 rounded-lg bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold text-xs">
                   02
                 </div>
-                <h4 className="font-serif text-base font-bold text-neutral-900 dark:text-white">
+                <h4 className="font-serif text-xs sm:text-sm font-bold text-neutral-900 dark:text-white">
                   VIP Upgrades & Inclusions
                 </h4>
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                <p className="text-[10.5px] sm:text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
                   Complimentary room upgrades, daily gourmet breakfasts, spa credits, and champagne upon arrival.
                 </p>
               </div>
 
-              <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold">
+              <div className="space-y-1.5">
+                <div className="w-7 h-7 rounded-lg bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold text-xs">
                   03
                 </div>
-                <h4 className="font-serif text-base font-bold text-neutral-900 dark:text-white">
+                <h4 className="font-serif text-xs sm:text-sm font-bold text-neutral-900 dark:text-white">
                   Private Air & Charters
                 </h4>
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                <p className="text-[10.5px] sm:text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
                   Direct seaplane bookings, vintage yacht charters, and helicopter transfers coordinated end-to-end.
                 </p>
               </div>
 
-              <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold">
+              <div className="space-y-1.5">
+                <div className="w-7 h-7 rounded-lg bg-white dark:bg-white/10 text-[#E37500] border border-neutral-200 dark:border-white/10 flex items-center justify-center font-bold text-xs">
                   04
                 </div>
-                <h4 className="font-serif text-base font-bold text-neutral-900 dark:text-white">
+                <h4 className="font-serif text-xs sm:text-sm font-bold text-neutral-900 dark:text-white">
                   24/7 Dedicated Butler
                 </h4>
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                <p className="text-[10.5px] sm:text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
                   Instant WhatsApp responses and on-the-ground support from departure until your safe return.
                 </p>
               </div>
@@ -1263,26 +1270,26 @@ export default function PlacesPage() {
         {/* CUSTOM UNLISTED RETREAT CALLOUT BANNER */}
         {/* ============================================================ */}
         <section className="section-container">
-          <div className="rounded-3xl p-8 sm:p-12 bg-neutral-900 dark:bg-[#0A0A0A] border border-neutral-800 dark:border-white/15 text-white relative overflow-hidden shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8">
-            <div className="max-w-2xl space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#E37500] text-xs font-bold uppercase tracking-widest border border-white/10">
-                <Sparkles className="w-3.5 h-3.5" />
+          <div className="rounded-2xl px-5 py-4 sm:px-6 sm:py-5 bg-neutral-900 dark:bg-[#0A0A0A] border border-neutral-800 dark:border-white/15 text-white relative overflow-hidden shadow-lg flex flex-col lg:flex-row items-center justify-between gap-4">
+            <div className="max-w-2xl space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[#E37500] text-[10px] font-bold uppercase tracking-widest border border-white/10">
+                <Sparkles className="w-3 h-3" />
                 <span>Bespoke Private Sourcing</span>
               </div>
-              <h3 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight">
+              <h3 className="font-serif text-lg sm:text-2xl font-bold tracking-tight">
                 Seeking an Unlisted Private Island or Remote Alpine Estate?
               </h3>
-              <p className="text-sm text-neutral-400 leading-relaxed font-normal">
+              <p className="text-xs text-neutral-400 leading-snug font-normal">
                 Beyond our public portfolio, our founders maintain direct relationships with private island owners, historic châteaux in France, and secluded safari lodges throughout Africa.
               </p>
             </div>
 
             <button
               onClick={() => handlePlanForPlace('Unlisted Private Sanctuary Inquiry')}
-              className="px-8 py-3.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all hover:scale-105 active:scale-95 shrink-0"
+              className="px-5 py-2.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md transition-all hover:scale-105 active:scale-95 shrink-0"
             >
               <span>Consult Our Founders</span>
-              <ArrowUpRight className="w-4 h-4" />
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </section>
@@ -1444,6 +1451,7 @@ export default function PlacesPage() {
         onClose={() => setIsEnquiryOpen(false)}
         initialDestination={enquiryDestination}
         initialTripType={enquiryTripType}
+        companyInfo={cmsData.companyInfo}
       />
 
       {/* Wishlist Drawer */}

@@ -14,14 +14,11 @@ import {
 } from '../../../src/data/travelData';
 import { CURATED_PLACES_DATA } from '../../../src/data/curatedPlacesData';
 import { commitAndPushCmsData, GitSyncResult } from '../services/gitService';
+import { requireAdminAuth } from './authRouter';
+import { resolveRootDir } from '../config/env';
 
 export const cmsRouter = express.Router();
-const rootDir = fs.existsSync(path.join(process.cwd(), 'cms-data.json'))
-  ? process.cwd()
-  : fs.existsSync(path.join(process.cwd(), '..', 'cms-data.json'))
-  ? path.join(process.cwd(), '..')
-  : process.cwd();
-export const DATA_FILE = path.join(rootDir, 'cms-data.json');
+export const DATA_FILE = path.join(resolveRootDir(), 'cms-data.json');
 
 const DEFAULT_SECTION_ORDER = [
   'hero',
@@ -130,51 +127,56 @@ cmsRouter.get('/status', (req, res) => {
   });
 });
 
-cmsRouter.post('/', async (req, res) => {
+cmsRouter.post('/', requireAdminAuth, async (req, res) => {
   try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
     const newVersion = (cmsData.version || 1) + 1;
     const publishedTimestamp = new Date().toISOString();
 
-    const cleanHeroTitle = req.body.heroTitle?.trim() || cmsData.heroTitle || 'EXPLORE. DREAM. DISCOVER.';
+    const cleanHeroTitle = typeof body.heroTitle === 'string' && body.heroTitle.trim() ? body.heroTitle.trim() : cmsData.heroTitle || 'EXPLORE. DREAM. DISCOVER.';
     const cleanHeroSubtitle =
-      req.body.heroSubtitle?.trim() ||
-      cmsData.heroSubtitle ||
-      "Handcrafted luxury holidays, private European chalets, honeymoon cliffside villas, and bespoke journeys tailored for India's discerning travellers.";
-    const cleanHeroBadge = req.body.heroBadge?.trim() || cmsData.heroBadge || 'My Kind of Travel • Bespoke Journeys';
-    const cleanHeroBg = req.body.heroBgImage !== undefined ? req.body.heroBgImage : (cmsData.heroBgImage || '');
-    const cleanPrimaryBtn = req.body.primaryButton?.trim() || cmsData.primaryButton || 'START EXPLORING';
-    const cleanSecondaryBtn = req.body.secondaryButton?.trim() || cmsData.secondaryButton || 'PLAN TRIP';
+      typeof body.heroSubtitle === 'string' && body.heroSubtitle.trim()
+        ? body.heroSubtitle.trim()
+        : cmsData.heroSubtitle ||
+          "Handcrafted luxury holidays, private European chalets, honeymoon cliffside villas, and bespoke journeys tailored for India's discerning travellers.";
+    const cleanHeroBadge = typeof body.heroBadge === 'string' && body.heroBadge.trim() ? body.heroBadge.trim() : cmsData.heroBadge || 'My Kind of Travel • Bespoke Journeys';
+    const cleanHeroBg = typeof body.heroBgImage === 'string' ? body.heroBgImage : (cmsData.heroBgImage || '');
+    const cleanPrimaryBtn = typeof body.primaryButton === 'string' && body.primaryButton.trim() ? body.primaryButton.trim() : cmsData.primaryButton || 'START EXPLORING';
+    const cleanSecondaryBtn = typeof body.secondaryButton === 'string' && body.secondaryButton.trim() ? body.secondaryButton.trim() : cmsData.secondaryButton || 'PLAN TRIP';
 
-    const cleanSectionHeaders = { ...(req.body.sectionHeaders || cmsData.sectionHeaders || {}) };
+    const cleanSectionHeaders = { ...(body.sectionHeaders || cmsData.sectionHeaders || {}) };
     cleanSectionHeaders.hero = {
       ...(cleanSectionHeaders.hero || {}),
       title: cleanSectionHeaders.hero?.title?.trim() || cleanHeroTitle,
       subtitle: cleanSectionHeaders.hero?.subtitle?.trim() || cleanHeroSubtitle,
       badge: cleanSectionHeaders.hero?.badge?.trim() || cleanHeroBadge,
       image: cleanSectionHeaders.hero?.image !== undefined ? cleanSectionHeaders.hero.image : cleanHeroBg,
+      primaryButton: cleanSectionHeaders.hero?.primaryButton?.trim() || cleanPrimaryBtn,
+      secondaryButton: cleanSectionHeaders.hero?.secondaryButton?.trim() || cleanSecondaryBtn,
     };
 
     cmsData = {
       ...cmsData,
-      ...req.body,
+      ...body,
       heroTitle: cleanHeroTitle,
       heroSubtitle: cleanHeroSubtitle,
       heroBadge: cleanHeroBadge,
       heroBgImage: cleanHeroBg,
       primaryButton: cleanPrimaryBtn,
       secondaryButton: cleanSecondaryBtn,
-      sectionOrder: req.body.sectionOrder || cmsData.sectionOrder || DEFAULT_SECTION_ORDER,
-      sectionVisibility: req.body.sectionVisibility || cmsData.sectionVisibility || DEFAULT_SECTION_VISIBILITY,
-      customSections: req.body.customSections || cmsData.customSections || [],
-      destinations: req.body.destinations || cmsData.destinations || [],
-      packages: req.body.packages || cmsData.packages || [],
-      places: req.body.places || cmsData.places || CURATED_PLACES_DATA,
-      testimonials: req.body.testimonials || cmsData.testimonials || [],
-      experiencePillars: req.body.experiencePillars || cmsData.experiencePillars || [],
-      gallery: req.body.gallery || cmsData.gallery || GALLERY_ITEMS,
-      companyInfo: req.body.companyInfo || cmsData.companyInfo || COMPANY_INFO,
-      howItWorksSteps: req.body.howItWorksSteps || cmsData.howItWorksSteps || HOW_IT_WORKS_STEPS,
-      whyUsPillars: req.body.whyUsPillars || cmsData.whyUsPillars || WHY_US_PILLARS,
+      sectionOrder: Array.isArray(body.sectionOrder) ? body.sectionOrder : cmsData.sectionOrder || DEFAULT_SECTION_ORDER,
+      sectionVisibility: body.sectionVisibility || cmsData.sectionVisibility || DEFAULT_SECTION_VISIBILITY,
+      customSections: Array.isArray(body.customSections) ? body.customSections : cmsData.customSections || [],
+      destinations: Array.isArray(body.destinations) ? body.destinations : cmsData.destinations || [],
+      packages: Array.isArray(body.packages) ? body.packages : cmsData.packages || [],
+      places: Array.isArray(body.places) ? body.places : cmsData.places || CURATED_PLACES_DATA,
+      marquee: Array.isArray(body.marquee) ? body.marquee : cmsData.marquee || MARQUEE_ITEMS,
+      testimonials: Array.isArray(body.testimonials) ? body.testimonials : cmsData.testimonials || [],
+      experiencePillars: Array.isArray(body.experiencePillars) ? body.experiencePillars : cmsData.experiencePillars || [],
+      gallery: Array.isArray(body.gallery) ? body.gallery : cmsData.gallery || GALLERY_ITEMS,
+      companyInfo: body.companyInfo || cmsData.companyInfo || COMPANY_INFO,
+      howItWorksSteps: Array.isArray(body.howItWorksSteps) ? body.howItWorksSteps : cmsData.howItWorksSteps || HOW_IT_WORKS_STEPS,
+      whyUsPillars: Array.isArray(body.whyUsPillars) ? body.whyUsPillars : cmsData.whyUsPillars || WHY_US_PILLARS,
       sectionHeaders: cleanSectionHeaders,
       lastPublishedAt: publishedTimestamp,
       version: newVersion,
@@ -209,7 +211,7 @@ cmsRouter.post('/', async (req, res) => {
 });
 
 // Dedicated manual endpoint to trigger Git commit & push
-cmsRouter.post('/git-push', async (req, res) => {
+cmsRouter.post('/git-push', requireAdminAuth, async (req, res) => {
   try {
     const { message } = req.body || {};
     const result = await commitAndPushCmsData(message);
@@ -219,8 +221,8 @@ cmsRouter.post('/git-push', async (req, res) => {
   }
 });
 
-cmsRouter.post('/reset', (req, res) => {
-  const { confirmation } = req.body;
+cmsRouter.post('/reset', requireAdminAuth, (req, res) => {
+  const { confirmation } = req.body || {};
   if (confirmation !== 'RESET_CONFIRM') {
     return res.status(400).json({ error: 'Confirmation required.' });
   }

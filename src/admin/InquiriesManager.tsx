@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { InquiryLead } from '../types';
+import { useCms } from '../context/CmsContext';
 import {
   Inbox,
   Search,
@@ -18,33 +19,46 @@ import {
 } from 'lucide-react';
 
 export const InquiriesManager: React.FC = () => {
+  const { adminToken, logoutAdmin } = useCms();
   const [leads, setLeads] = useState<InquiryLead[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'new' | 'contacted' | 'quoted' | 'booked'>('all');
   const [selectedLead, setSelectedLead] = useState<InquiryLead | null>(null);
 
-  const fetchLeads = async () => {
+  const fetchLeads = useCallback(async () => {
     setLoading(true);
+    setErrorMsg('');
     try {
-      const res = await fetch('/api/inquiries');
+      const res = await fetch('/api/inquiries', {
+        headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+      });
+      if (res.status === 401 || res.status === 403) {
+        logoutAdmin();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
-        setLeads(data);
+        setLeads(Array.isArray(data) ? data : []);
+      } else {
+        setErrorMsg('Failed to load customer inquiries from server.');
       }
-    } catch (e) {
-      console.error('Failed to load inquiries:', e);
+    } catch {
+      setErrorMsg('Network error loading customer inquiries.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [adminToken, logoutAdmin]);
 
   useEffect(() => {
     fetchLeads();
-  }, []);
+  }, [fetchLeads]);
 
   const handleUpdateStatus = async (id: string, newStatus: InquiryLead['status']) => {
-    // Optimistically update UI first
+    setErrorMsg('');
+    const previousLeads = leads;
     setLeads((prev) =>
       prev.map((l) => (l.id === id ? { ...l, status: newStatus } : l))
     );
@@ -52,25 +66,50 @@ export const InquiriesManager: React.FC = () => {
       setSelectedLead({ ...selectedLead, status: newStatus });
     }
     try {
-      await fetch(`/api/inquiries/${id}/status`, {
+      const res = await fetch(`/api/inquiries/${id}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        },
         body: JSON.stringify({ status: newStatus }),
       });
-    } catch (e) {
-      console.error('Error updating status:', e);
+      if (res.status === 401 || res.status === 403) {
+        logoutAdmin();
+        return;
+      }
+      if (!res.ok) {
+        setLeads(previousLeads);
+        setErrorMsg('Failed to update lead status.');
+      }
+    } catch {
+      setLeads(previousLeads);
+      setErrorMsg('Network error updating lead status.');
     }
   };
 
   const handleDeleteLead = async (id: string) => {
-    if (!confirm('Are you sure you want to permanently delete this inquiry?')) return;
-    // Optimistically remove from UI
+    setErrorMsg('');
+    const previousLeads = leads;
+    setConfirmDeleteId(null);
     setLeads((prev) => prev.filter((l) => l.id !== id));
     if (selectedLead && selectedLead.id === id) setSelectedLead(null);
     try {
-      await fetch(`/api/inquiries/${id}`, { method: 'DELETE' });
-    } catch (e) {
-      console.error('Error deleting inquiry:', e);
+      const res = await fetch(`/api/inquiries/${id}`, {
+        method: 'DELETE',
+        headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+      });
+      if (res.status === 401 || res.status === 403) {
+        logoutAdmin();
+        return;
+      }
+      if (!res.ok) {
+        setLeads(previousLeads);
+        setErrorMsg('Failed to delete inquiry on server.');
+      }
+    } catch {
+      setLeads(previousLeads);
+      setErrorMsg('Network error deleting inquiry.');
     }
   };
 
@@ -172,6 +211,13 @@ export const InquiriesManager: React.FC = () => {
           />
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {/* Leads List / Table */}
       {loading && leads.length === 0 ? (
@@ -280,13 +326,30 @@ export const InquiriesManager: React.FC = () => {
                   </a>
 
                   {/* Delete Lead */}
-                  <button
-                    onClick={() => handleDeleteLead(lead.id)}
-                    className="p-2 rounded-xl bg-[#181818]/40 hover:bg-[#E37500]/20 text-[#A3A3A3] hover:text-[#E37500] border border-[#262626] transition-all"
-                    title="Delete Inquiry"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {confirmDeleteId === lead.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleDeleteLead(lead.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition-all cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#181818] hover:bg-[#262626] text-neutral-300 text-[11px] font-semibold border border-[#262626] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmDeleteId(lead.id)}
+                      className="p-2 rounded-xl bg-[#181818]/40 hover:bg-[#E37500]/20 text-[#A3A3A3] hover:text-[#E37500] border border-[#262626] transition-all cursor-pointer"
+                      title="Delete Inquiry"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             );

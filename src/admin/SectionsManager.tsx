@@ -7,6 +7,7 @@ import {
   WhyUsPillar,
   ExperiencePillar,
 } from '../types';
+import { CmsData } from '../context/CmsContext';
 import { ImageUploadField } from './ImageUploadField';
 import {
   Layers,
@@ -27,10 +28,8 @@ import {
   RotateCcw,
   ExternalLink,
   Search,
-  Filter,
   SlidersHorizontal,
   Compass,
-  CheckCircle2,
   Camera,
   Image as ImageIcon,
   Loader2,
@@ -41,6 +40,7 @@ export type AdminTab =
   | 'hero'
   | 'destinations'
   | 'packages'
+  | 'places'
   | 'gallery'
   | 'content'
   | 'leads'
@@ -75,7 +75,7 @@ interface SectionsManagerProps {
   setExperiencePillars?: React.Dispatch<React.SetStateAction<ExperiencePillar[]>>;
   onNavigateTab?: (tab: AdminTab) => void;
   setIsDirty?: (dirty: boolean) => void;
-  onSaveAndPublish?: () => Promise<void>;
+  onSaveAndPublish?: (overrideData?: Partial<CmsData>) => Promise<void>;
 }
 
 interface BuiltInSectionConfig {
@@ -132,6 +132,13 @@ const BUILT_IN_SECTIONS: Record<string, BuiltInSectionConfig> = {
     defaultSubtitle: 'Whether seeking quiet alpine solitude or bustling street markets, we shape each day around your tempo.',
     dedicatedTab: 'content',
     tabLabel: 'Manage 6 Experience Pillars',
+  },
+  vipPrivileges: {
+    label: 'VIP Privileges & Perks',
+    desc: 'Exclusive concierge benefits, complimentary suite upgrades, and private aviation access',
+    defaultBadge: 'Exclusive Privileges',
+    defaultTitle: 'Elevated Beyond Ordinary Travel',
+    defaultSubtitle: 'Enjoy insider amenities, flexible VIP check-ins, and personal concierge attention at over 450 partner sanctuaries.',
   },
   howItWorks: {
     label: 'How It Works',
@@ -191,26 +198,34 @@ const DEFAULT_HOW_IT_WORKS: HowItWorksStep[] = [
   {
     step: '01',
     title: 'Private Consultation',
+    subtitle: 'Tell us your vision',
     description: 'Tell us your dreams, tempo, and budget over WhatsApp or a personalized call with your dedicated holiday curator.',
     badge: 'Step 1 • Connect',
+    actionBadge: '15 Min Call or WhatsApp',
   },
   {
     step: '02',
     title: 'Tailored Master Blueprint',
+    subtitle: 'Day-by-day curation',
     description: 'We draft a day-by-day itinerary with boutique stays, private transfers, and bespoke experiences tailored to you.',
     badge: 'Step 2 • Crafting',
+    actionBadge: 'Unlimited Revisions',
   },
   {
     step: '03',
     title: 'Seamless Confirmations',
+    subtitle: 'White-glove bookings',
     description: 'We lock in flights, visas, 5-star handpicked hotels, skip-the-line tickets, and vetted on-ground chauffeurs.',
     badge: 'Step 3 • Lock-in',
+    actionBadge: 'Zero Hassle Logistics',
   },
   {
     step: '04',
     title: 'Unscripted Wanderlust',
+    subtitle: '24/7 live support',
     description: 'Travel effortlessly with 24/7 WhatsApp concierge support, private guides, and round-the-clock peace of mind.',
     badge: 'Step 4 • Travel',
+    actionBadge: '24/7 Concierge Desk',
   },
 ];
 
@@ -312,6 +327,12 @@ const SECTION_IMAGE_CONFIG: Record<
     aspectRatio: 'wide',
     placeholder: 'Paste accent graphic URL',
   },
+  vipPrivileges: {
+    title: 'VIP Privileges Section Accent Banner',
+    description: 'Atmospheric imagery highlighting complimentary upgrades, lounge access, and concierge perks.',
+    aspectRatio: 'wide',
+    placeholder: 'Select preset or paste image URL',
+  },
 };
 
 export const SectionsManager: React.FC<SectionsManagerProps> = ({
@@ -368,9 +389,10 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
   const [editingCustomSection, setEditingCustomSection] = useState<CustomSection | null>(null);
   const [isCreatingCustom, setIsCreatingCustom] = useState(false);
 
-  // Search & Filter
+  // Search & Filter & Confirm state
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'visible' | 'hidden' | 'custom'>('all');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Helper to extract active preview image for a section
   const getSectionPreviewImage = (key: string): string | null => {
@@ -435,56 +457,67 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
     setEditingBuiltInKey(key);
   };
 
-  // Save Built-in Editor Changes Locally
-  const handleSaveBuiltInEditor = () => {
-    if (!editingBuiltInKey) return;
+  // Save Built-in Editor Changes Locally & return synchronous patch for immediate publishing
+  const handleSaveBuiltInEditor = (): Partial<CmsData> | undefined => {
+    if (!editingBuiltInKey) return undefined;
+
+    const updatedHeaders: Record<string, SectionCustomContent> = {
+      ...sectionHeaders,
+      [editingBuiltInKey]: {
+        badge: builtInForm.badge,
+        title: builtInForm.title,
+        subtitle: builtInForm.subtitle,
+        image: builtInForm.image,
+        backgroundImage: builtInForm.backgroundImage,
+        primaryButton: builtInForm.primaryButton,
+        secondaryButton: builtInForm.secondaryButton,
+      },
+    };
+
+    const patch: Partial<CmsData> = {
+      sectionHeaders: updatedHeaders,
+    };
 
     if (setSectionHeaders) {
-      setSectionHeaders((prev) => ({
-        ...prev,
-        [editingBuiltInKey]: {
-          badge: builtInForm.badge,
-          title: builtInForm.title,
-          subtitle: builtInForm.subtitle,
-          image: builtInForm.image,
-          backgroundImage: builtInForm.backgroundImage,
-          primaryButton: builtInForm.primaryButton,
-          secondaryButton: builtInForm.secondaryButton,
-        },
-      }));
+      setSectionHeaders(updatedHeaders);
     }
 
     if (editingBuiltInKey === 'hero') {
-      if (setHeroBgImage) {
-        setHeroBgImage(builtInForm.image || '');
-      }
-      if (setHeroTitle) {
-        setHeroTitle(builtInForm.title || '');
-      }
-      if (setHeroSubtitle) {
-        setHeroSubtitle(builtInForm.subtitle || '');
-      }
-      if (setHeroBadge) {
-        setHeroBadge(builtInForm.badge || '');
-      }
+      const cleanHeroImg = builtInForm.image || '';
+      const cleanHeroTitle = builtInForm.title || '';
+      const cleanHeroSub = builtInForm.subtitle || '';
+      const cleanHeroBadge = builtInForm.badge || '';
+      if (setHeroBgImage) setHeroBgImage(cleanHeroImg);
+      if (setHeroTitle) setHeroTitle(cleanHeroTitle);
+      if (setHeroSubtitle) setHeroSubtitle(cleanHeroSub);
+      if (setHeroBadge) setHeroBadge(cleanHeroBadge);
       if (setPrimaryButton && builtInForm.primaryButton) {
         setPrimaryButton(builtInForm.primaryButton);
+        patch.primaryButton = builtInForm.primaryButton;
       }
       if (setSecondaryButton && builtInForm.secondaryButton) {
         setSecondaryButton(builtInForm.secondaryButton);
+        patch.secondaryButton = builtInForm.secondaryButton;
       }
+      patch.heroBgImage = cleanHeroImg;
+      patch.heroTitle = cleanHeroTitle;
+      patch.heroSubtitle = cleanHeroSub;
+      patch.heroBadge = cleanHeroBadge;
     }
 
     if (editingBuiltInKey === 'experiences' && setExperiencePillars) {
       setExperiencePillars(localExperiencePillars);
+      patch.experiencePillars = localExperiencePillars;
     }
 
     if (editingBuiltInKey === 'howItWorks' && setHowItWorksSteps) {
       setHowItWorksSteps(localSteps);
+      patch.howItWorksSteps = localSteps;
     }
 
     if (editingBuiltInKey === 'whyUs' && setWhyUsPillars) {
       setWhyUsPillars(localPillars);
+      patch.whyUsPillars = localPillars;
     }
 
     if (setIsDirty) {
@@ -492,15 +525,16 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
     }
 
     setEditingBuiltInKey(null);
+    return patch;
   };
 
   // Save Built-in & Immediately Publish
   const handleSaveAndPublishBuiltIn = async () => {
-    handleSaveBuiltInEditor();
+    const patch = handleSaveBuiltInEditor();
     if (onSaveAndPublish) {
       setIsPublishing(true);
       try {
-        await onSaveAndPublish();
+        await onSaveAndPublish(patch);
       } finally {
         setIsPublishing(false);
       }
@@ -597,18 +631,26 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
     setIsCreatingCustom(true);
   };
 
-  // Save Custom Section Locally
-  const handleSaveCustomSection = () => {
-    if (!editingCustomSection) return;
+  // Save Custom Section Locally & return synchronous patch for immediate publishing
+  const handleSaveCustomSection = (): Partial<CmsData> | undefined => {
+    if (!editingCustomSection) return undefined;
+
+    let nextCustomSections: CustomSection[];
+    let nextSectionOrder = sectionOrder;
+    let nextSectionVisibility = sectionVisibility;
 
     if (isCreatingCustom) {
-      setCustomSections((prev) => [...prev, editingCustomSection]);
-      setSectionOrder((prev) => [...prev, editingCustomSection.id]);
-      setSectionVisibility((prev) => ({ ...prev, [editingCustomSection.id]: true }));
+      nextCustomSections = [...customSections, editingCustomSection];
+      nextSectionOrder = [...sectionOrder, editingCustomSection.id];
+      nextSectionVisibility = { ...sectionVisibility, [editingCustomSection.id]: true };
+      setCustomSections(nextCustomSections);
+      setSectionOrder(nextSectionOrder);
+      setSectionVisibility(nextSectionVisibility);
     } else {
-      setCustomSections((prev) =>
-        prev.map((s) => (s.id === editingCustomSection.id ? editingCustomSection : s))
+      nextCustomSections = customSections.map((s) =>
+        s.id === editingCustomSection.id ? editingCustomSection : s
       );
+      setCustomSections(nextCustomSections);
     }
 
     if (setIsDirty) {
@@ -617,34 +659,39 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
 
     setEditingCustomSection(null);
     setIsCreatingCustom(false);
+
+    return {
+      customSections: nextCustomSections,
+      sectionOrder: nextSectionOrder,
+      sectionVisibility: nextSectionVisibility,
+    };
   };
 
   // Save Custom Section & Immediately Publish
   const handleSaveAndPublishCustom = async () => {
-    handleSaveCustomSection();
+    const patch = handleSaveCustomSection();
     if (onSaveAndPublish) {
       setIsPublishing(true);
       try {
-        await onSaveAndPublish();
+        await onSaveAndPublish(patch);
       } finally {
         setIsPublishing(false);
       }
     }
   };
 
-  // Delete Custom Section
-  const handleDeleteCustomSection = (id: string) => {
-    if (confirm('Are you sure you want to delete this custom section?')) {
-      setCustomSections((prev) => prev.filter((s) => s.id !== id));
-      setSectionOrder((prev) => prev.filter((k) => k !== id));
-      setSectionVisibility((prev) => {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
-      });
-      if (setIsDirty) {
-        setIsDirty(true);
-      }
+  // Delete Custom Section (confirmed inline)
+  const handleConfirmDeleteCustomSection = (id: string) => {
+    setCustomSections((prev) => prev.filter((s) => s.id !== id));
+    setSectionOrder((prev) => prev.filter((k) => k !== id));
+    setSectionVisibility((prev) => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setConfirmDeleteId(null);
+    if (setIsDirty) {
+      setIsDirty(true);
     }
   };
 
@@ -962,16 +1009,32 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
                       <span>Edit Content</span>
                     </button>
 
-                    {/* If Custom, allow deleting */}
-                    {isCustom && (
-                      <button
-                        onClick={() => handleDeleteCustomSection(key)}
-                        title="Delete custom section"
-                        className="p-2 rounded-lg bg-[#121212] hover:bg-[#E37500]/20 text-[#A3A3A3] hover:text-[#E37500] border border-[#262626] transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
+                    {/* If Custom, allow deleting with inline confirmation */}
+                    {isCustom &&
+                      (confirmDeleteId === key ? (
+                        <div className="flex items-center gap-1.5 bg-red-950/50 border border-red-500/30 rounded-lg px-2 py-1">
+                          <button
+                            onClick={() => handleConfirmDeleteCustomSection(key)}
+                            className="px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 rounded bg-[#262626] hover:bg-[#333333] text-[#A3A3A3] text-[10px] font-bold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteId(key)}
+                          title="Delete custom section"
+                          className="p-2 rounded-lg bg-[#121212] hover:bg-[#E37500]/20 text-[#A3A3A3] hover:text-[#E37500] border border-[#262626] transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      ))}
                   </div>
                 </div>
               </div>
@@ -1173,8 +1236,10 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
                         {
                           step: nextNum,
                           title: 'New Step',
+                          subtitle: 'Concierge milestone',
                           description: 'Step explanation goes here.',
                           badge: `Step ${localSteps.length + 1}`,
+                          actionBadge: '15 Min Session',
                         },
                       ]);
                     }}
@@ -1210,21 +1275,6 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[10px] uppercase font-bold text-[#A3A3A3]/70 mb-1">
-                            Step Badge
-                          </label>
-                          <input
-                            type="text"
-                            value={s.badge || ''}
-                            onChange={(e) => {
-                              const updated = [...localSteps];
-                              updated[idx] = { ...updated[idx], badge: e.target.value };
-                              setLocalSteps(updated);
-                            }}
-                            className="w-full px-3 py-1.5 bg-[#0A0A0A] border border-[#262626] rounded-lg text-xs text-white outline-none focus:border-[#E37500]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] uppercase font-bold text-[#A3A3A3]/70 mb-1">
                             Step Title
                           </label>
                           <input
@@ -1233,6 +1283,53 @@ export const SectionsManager: React.FC<SectionsManagerProps> = ({
                             onChange={(e) => {
                               const updated = [...localSteps];
                               updated[idx] = { ...updated[idx], title: e.target.value };
+                              setLocalSteps(updated);
+                            }}
+                            className="w-full px-3 py-1.5 bg-[#0A0A0A] border border-[#262626] rounded-lg text-xs text-white outline-none focus:border-[#E37500]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] uppercase font-bold text-[#A3A3A3]/70 mb-1">
+                            Step Subtitle
+                          </label>
+                          <input
+                            type="text"
+                            value={s.subtitle || ''}
+                            onChange={(e) => {
+                              const updated = [...localSteps];
+                              updated[idx] = { ...updated[idx], subtitle: e.target.value };
+                              setLocalSteps(updated);
+                            }}
+                            placeholder="e.g. Tell us your vision"
+                            className="w-full px-3 py-1.5 bg-[#0A0A0A] border border-[#262626] rounded-lg text-xs text-white outline-none focus:border-[#E37500]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] uppercase font-bold text-[#A3A3A3]/70 mb-1">
+                            Action Pill Badge
+                          </label>
+                          <input
+                            type="text"
+                            value={s.actionBadge || ''}
+                            onChange={(e) => {
+                              const updated = [...localSteps];
+                              updated[idx] = { ...updated[idx], actionBadge: e.target.value };
+                              setLocalSteps(updated);
+                            }}
+                            placeholder="e.g. 15 Min Call or WhatsApp"
+                            className="w-full px-3 py-1.5 bg-[#0A0A0A] border border-[#262626] rounded-lg text-xs text-white outline-none focus:border-[#E37500]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] uppercase font-bold text-[#A3A3A3]/70 mb-1">
+                            Secondary Badge
+                          </label>
+                          <input
+                            type="text"
+                            value={s.badge || ''}
+                            onChange={(e) => {
+                              const updated = [...localSteps];
+                              updated[idx] = { ...updated[idx], badge: e.target.value };
                               setLocalSteps(updated);
                             }}
                             className="w-full px-3 py-1.5 bg-[#0A0A0A] border border-[#262626] rounded-lg text-xs text-white outline-none focus:border-[#E37500]"

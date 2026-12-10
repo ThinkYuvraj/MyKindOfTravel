@@ -76,34 +76,29 @@ export const VipPrivilegesSection: React.FC<VipPrivilegesSectionProps> = ({
   return (
     <section
       id="vip-privileges"
-      className="py-12 sm:py-16 lg:py-24 bg-transparent text-neutral-900 dark:text-white border-b border-neutral-200 dark:border-white/10 relative transition-colors duration-300"
+      className="py-8 sm:py-10 lg:py-12 bg-transparent text-neutral-900 dark:text-white border-b border-neutral-200 dark:border-white/10 relative transition-colors duration-300"
     >
       <div className="section-container">
-        {/* Section Header with Caret Controls Only (No unnecessary buttons) */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
-          <div className="max-w-2xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-white/10 backdrop-blur-md text-neutral-900 dark:text-white text-xs font-bold uppercase tracking-widest border border-neutral-200 dark:border-white/10 shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-[#E37500]" />
-              <span>{customBadge || 'Curated Privileges'}</span>
-            </div>
-
+        {/* Section Header (Left-aligned) with Caret Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between text-left gap-3 mb-4">
+          <div className="space-y-2 flex flex-col items-start">
             {customTitle ? (
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white lg:whitespace-nowrap">
                 {customTitle}
               </h2>
             ) : (
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white lg:whitespace-nowrap">
                 Signature VIP <span className="italic font-serif text-[#E37500] font-normal">Privileges</span>
               </h2>
             )}
 
-            <p className="text-neutral-600 dark:text-neutral-300 text-base sm:text-lg leading-relaxed font-normal">
+            <p className="text-neutral-600 dark:text-neutral-300 text-xs sm:text-sm lg:text-base leading-relaxed font-normal max-w-3xl">
               {customSubtitle || 'Exclusive perks reserved for our private clients'}
             </p>
           </div>
 
-          {/* Caret Navigation Controls in sleek capsule pill */}
-          <div className="flex items-center justify-end self-start sm:self-end">
+          {/* Caret Navigation Controls */}
+          <div className="flex items-center justify-start lg:justify-end shrink-0">
             <CarouselControlPill
               onPrev={scrollLeft}
               onNext={scrollRight}
@@ -121,26 +116,26 @@ export const VipPrivilegesSection: React.FC<VipPrivilegesSectionProps> = ({
           <button
             onClick={scrollLeft}
             disabled={!canScrollLeft}
-            className="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border border-neutral-200 dark:border-white/20 shadow-md text-neutral-900 dark:text-white items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all disabled:opacity-0 disabled:pointer-events-none active:scale-90 cursor-pointer"
+            className="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border border-neutral-200 dark:border-white/20 shadow-md text-neutral-900 dark:text-white items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all disabled:opacity-0 disabled:pointer-events-none active:scale-90 cursor-pointer"
             aria-label="Previous perk"
           >
-            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+            <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
           </button>
 
           {/* Floating Right Side Caret */}
           <button
             onClick={scrollRight}
             disabled={!canScrollRight}
-            className="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border border-neutral-200 dark:border-white/20 shadow-md text-neutral-900 dark:text-white items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all disabled:opacity-0 disabled:pointer-events-none active:scale-90 cursor-pointer"
+            className="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border border-neutral-200 dark:border-white/20 shadow-md text-neutral-900 dark:text-white items-center justify-center hover:bg-[#E37500] hover:text-white hover:border-[#E37500] transition-all disabled:opacity-0 disabled:pointer-events-none active:scale-90 cursor-pointer"
             aria-label="Next perk"
           >
-            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+            <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
           </button>
 
           {/* Carousel Track */}
           <div
             ref={carouselRef}
-            className="flex gap-3.5 sm:gap-6 overflow-x-auto pb-6 pt-2 snap-x snap-mandatory scroll-smooth no-scrollbar items-stretch touch-carousel"
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar items-stretch touch-carousel"
           >
             {privileges.map((perk) => {
               const IconComponent = (perk.iconName && ICON_MAP[perk.iconName]) || Sparkles;
@@ -148,10 +143,10 @@ export const VipPrivilegesSection: React.FC<VipPrivilegesSectionProps> = ({
               return (
                 <div
                   key={perk.id}
-                  className="rounded-3xl backdrop-blur-xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 transition-all duration-300 overflow-hidden flex flex-col justify-between group shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)] hover:-translate-y-1 relative shrink-0 w-[86vw] xs:w-[80vw] max-w-[350px] sm:w-[350px] lg:w-[380px] min-h-[440px] sm:min-h-[460px] snap-start"
+                  className="rounded-2xl backdrop-blur-xl bg-white border border-neutral-200 hover:border-[#E37500]/60 transition-all duration-300 overflow-hidden flex flex-col justify-between group shadow-[0_4px_16px_rgba(0,0,0,0.05)] hover:-translate-y-0.5 relative shrink-0 w-[75vw] xs:w-[255px] sm:w-[275px] lg:w-[295px] snap-start"
                 >
                   {/* Top Image & Badge */}
-                  <div className="relative w-full h-44 xs:h-48 overflow-hidden bg-neutral-100 dark:bg-[#111111] shrink-0">
+                  <div className="relative w-full h-40 sm:h-44 lg:h-48 overflow-hidden bg-neutral-100 shrink-0">
                     <GlassImage
                       src={perk.image}
                       alt={perk.title}
@@ -161,38 +156,34 @@ export const VipPrivilegesSection: React.FC<VipPrivilegesSectionProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent pointer-events-none" />
                     
                     {/* Badge at top right */}
-                    <div className="absolute top-3.5 right-3.5">
-                      <span className="px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-[10px] uppercase tracking-widest text-white font-bold border border-white/20 shadow-xs">
+                    <div className="absolute top-2 right-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[9px] uppercase tracking-widest text-white font-bold border border-white/20">
                         {perk.badge}
                       </span>
                     </div>
 
                     {/* Floating Icon at bottom left */}
-                    <div className="absolute bottom-3.5 left-4">
-                      <div className="w-10 h-10 rounded-2xl bg-white/95 dark:bg-[#111111]/95 text-[#E37500] flex items-center justify-center shadow-md border border-white/30 dark:border-white/10">
-                        <IconComponent className="w-5 h-5 stroke-[2.2]" />
+                    <div className="absolute bottom-2 left-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-white/95 text-[#E37500] flex items-center justify-center shadow-sm border border-white/30">
+                        <IconComponent className="w-4 h-4 stroke-[2.2]" />
                       </div>
                     </div>
                   </div>
 
                   {/* Body Content */}
-                  <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <div className="h-14 flex items-center">
-                        <h3 className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors leading-tight line-clamp-2">
-                          {perk.title}
-                        </h3>
-                      </div>
+                  <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
+                    <div className="space-y-1.5">
+                      <h3 className="font-serif text-base sm:text-[17px] font-bold text-neutral-900 group-hover:text-[#E37500] transition-colors leading-tight line-clamp-1">
+                        {perk.title}
+                      </h3>
 
-                      <div className="h-5 flex items-center">
-                        {perk.highlight ? (
-                          <p className="text-xs font-semibold text-[#E37500] tracking-wide truncate">
-                            {perk.highlight}
-                          </p>
-                        ) : null}
-                      </div>
+                      {perk.highlight ? (
+                        <p className="text-[10.5px] font-semibold text-[#E37500] tracking-wide truncate">
+                          {perk.highlight}
+                        </p>
+                      ) : null}
 
-                      <p className="text-neutral-600 dark:text-neutral-300 text-xs sm:text-sm leading-relaxed font-normal line-clamp-3">
+                      <p className="text-neutral-600 text-xs leading-relaxed font-normal line-clamp-2">
                         {perk.description}
                       </p>
                     </div>

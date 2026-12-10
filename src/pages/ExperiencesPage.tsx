@@ -1,5 +1,4 @@
 import React, { useState, useMemo } from 'react';
-import { EXPERIENCE_PILLARS, DESTINATIONS, COMPANY_INFO } from '../data/travelData';
 import { ExperiencePillar } from '../types';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
@@ -10,36 +9,14 @@ import { BackToTop } from '../components/BackToTop';
 import { useCms } from '../context/CmsContext';
 import { useScrollPagination } from '../utils/useScrollPagination';
 import { ScrollPaginationFooter } from '../components/ScrollPaginationFooter';
-import { Sparkles, Check, ArrowRight, Compass, Search, MapPin, Heart, ArrowUpRight } from 'lucide-react';
+import { Check, ArrowRight, Compass, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-
-const EXTENDED_EXPERIENCES: ExperiencePillar[] = [
-  ...EXPERIENCE_PILLARS,
-  {
-    number: '07',
-    title: 'Alpine Rail & Glacier Expeditions',
-    subtitle: 'Panoramic mountain routes and top-of-the-world summits',
-    description: 'First-class Glacier Express, Bernina Express, and Jungfraujoch cogwheel journeys carved across Swiss peaks, viaducts, and pristine alpine lakes.',
-    ctaText: 'Explore rail trips',
-    typeKey: 'Alpine Rail',
-    image: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1000&q=80',
-    highlights: ['First-class panoramic glass dome seats', 'Matterhorn view chalet accommodations', 'Luggage transfer between Swiss stations', 'Private glacier guides & chocolate tasting'],
-  },
-  {
-    number: '08',
-    title: 'Michelin Dining & Private Wine Trails',
-    subtitle: 'Epicurean journeys for discerning palates',
-    description: 'After-hours access to Bordeaux vineyards, private Tuscan olive mills, and reserved chef’s tables facing iconic skylines in Paris and Tokyo.',
-    ctaText: 'Discover gourmet',
-    typeKey: 'Gourmet & Wine',
-    image: 'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?auto=format&fit=crop&w=1000&q=80',
-    highlights: ['Private sommelier vineyard tastings', 'Eiffel Tower private terrace dinner', 'Truffle hunting in Piedmont', 'Michelin 3-star omakase dining in Kyoto'],
-  },
-];
 
 export default function ExperiencesPage() {
   const navigate = useNavigate();
-  const { experiencePillars } = useCms();
+  const { experiencePillars, cmsData } = useCms();
+  const customTitle = cmsData.sectionHeaders?.experiences?.title?.trim();
+  const customSubtitle = cmsData.sectionHeaders?.experiences?.subtitle?.trim();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('All');
   const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
@@ -134,54 +111,59 @@ export default function ExperiencesPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-black text-neutral-900 dark:text-white flex flex-col font-sans transition-colors duration-300">
       {/* Navbar */}
-      <Navbar onPlanTrip={() => setIsEnquiryOpen(true)} />
+      <Navbar
+        onPlanTrip={() => setIsEnquiryOpen(true)}
+        onSelectDestination={() => navigate('/destinations')}
+      />
 
-      <main className="flex-1 pt-28 sm:pt-36 pb-20">
-        <div className="section-container space-y-10">
+      <main className="flex-1 pt-24 sm:pt-28 pb-16">
+        <div className="section-container space-y-6 sm:space-y-8">
           
-          {/* Header */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-3xl space-y-4">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-neutral-100 dark:bg-white/5 border border-neutral-200 dark:border-white/10 text-[#E37500] text-xs font-bold uppercase tracking-widest shadow-xs">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Bespoke Travel Pillars</span>
-              </div>
-              <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white">
-                Every Kind of <span className="italic font-serif text-[#E37500] font-normal">Extraordinary</span>
-              </h1>
-              <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                Whether you seek intimate honeymoon romance, multi-generational family ease, executive team retreats, or adrenaline in the Swiss Alps, explore our curated holiday pillars below.
+          {/* Header - Left-aligned matching Homepage config */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="max-w-3xl space-y-2 text-left flex flex-col items-start">
+              {customTitle ? (
+                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white">
+                  {customTitle}
+                </h1>
+              ) : (
+                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white">
+                  Every kind of <span className="italic font-serif text-[#E37500] font-normal">extraordinary</span>
+                </h1>
+              )}
+              <p className="text-xs sm:text-sm lg:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed font-normal max-w-3xl">
+                {customSubtitle || 'Tailored journeys for personal celebrations, cultural quests, executive retreats, and luxury getaways.'}
               </p>
             </div>
 
             {/* Quick Actions */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 onClick={() => navigate('/places')}
-                className="px-5 py-2.5 rounded-full bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-900 dark:text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all border border-neutral-200 dark:border-white/10 shadow-xs"
+                className="px-4 py-2 rounded-full bg-white dark:bg-[#0E0E0E] hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-900 dark:text-white text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all border border-neutral-200 dark:border-white/10 shadow-xs"
               >
-                <Compass className="w-4 h-4 text-[#E37500]" />
+                <Compass className="w-3.5 h-3.5 text-[#E37500]" />
                 <span>Explore Curated Places</span>
               </button>
             </div>
           </div>
 
           {/* Search & Filter Controls */}
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-4 rounded-3xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-white/10 shadow-xs">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white dark:bg-[#0E0E0E] border border-neutral-200 dark:border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
             {/* Search Input */}
             <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search experiences (e.g., honeymoon, villa, rail, corporate)..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/10 text-xs sm:text-sm text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-[#E37500]"
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-neutral-50 dark:bg-[#141414] border border-neutral-200 dark:border-white/10 text-xs text-neutral-900 dark:text-white placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-[#E37500]"
               />
             </div>
 
             {/* Filter Pills in continuous capsule */}
-            <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#0E0E0E] border border-neutral-200 dark:border-white/10 shadow-xs backdrop-blur-md overflow-x-auto no-scrollbar shrink-0">
+            <div className="flex items-center gap-1 p-1 rounded-full bg-neutral-50/80 dark:bg-[#141414] border border-neutral-200/80 dark:border-white/10 overflow-x-auto no-scrollbar shrink-0 max-w-full">
               {filtersWithCounts.map((f) => {
                 const isActive = selectedType === f.label;
                 return (
@@ -191,11 +173,11 @@ export default function ExperiencesPage() {
                     disabled={f.count === 0}
                     aria-pressed={isActive}
                     className={`
-                      relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold
+                      relative flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-bold
                       transition-all duration-200 whitespace-nowrap shrink-0
                       disabled:opacity-35 disabled:cursor-not-allowed
                       ${isActive
-                        ? 'bg-[#E37500] text-white shadow-md shadow-[#E37500]/25 scale-[1.02]'
+                        ? 'bg-[#E37500] text-white shadow-sm shadow-[#E37500]/25'
                         : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
                       }
                     `}
@@ -204,7 +186,7 @@ export default function ExperiencesPage() {
                     {f.label !== 'All' && (
                       <span
                         className={`
-                          inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold
+                          inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold
                           transition-colors duration-200
                           ${isActive
                             ? 'bg-white/20 text-white'
@@ -224,69 +206,57 @@ export default function ExperiencesPage() {
           {/* Experiences Grid */}
           {filteredExperiences.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6 lg:gap-7 items-stretch">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
                 {visibleExperiences.map((exp) => (
                   <div
                     key={exp.number}
-                    className="rounded-3xl overflow-hidden bg-neutral-50 dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 shadow-xs flex flex-col justify-between group hover:-translate-y-1 transition-all duration-300 relative min-h-[500px] sm:min-h-[540px]"
+                    className="rounded-2xl overflow-hidden backdrop-blur-xl bg-white dark:bg-[#0B0B0B] border border-neutral-200 dark:border-white/10 hover:border-[#E37500]/60 dark:hover:border-[#E37500]/60 shadow-[0_4px_16px_rgba(0,0,0,0.05)] flex flex-col justify-between group hover:-translate-y-0.5 transition-all duration-300 relative"
                   >
                     <div className="flex flex-col flex-1">
-                      {/* Image with Pillar Number */}
+                      {/* Pillar Image Header matching Homepage */}
                       {exp.image && (
-                        <div className="relative w-full h-52 overflow-hidden border-b border-neutral-200 dark:border-white/10 shrink-0">
+                        <div className="relative w-full h-44 sm:h-48 overflow-hidden border-b border-neutral-200 dark:border-white/10 shrink-0">
                           <img
                             src={exp.image}
                             alt={exp.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
-                          <div className="absolute top-3.5 left-3.5 inline-flex items-center justify-center w-9 h-9 rounded-xl bg-black/60 backdrop-blur-md text-white font-serif font-bold text-xs border border-white/20">
-                            {exp.number}
-                          </div>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
                         </div>
                       )}
 
-                      {/* Body */}
-                      <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-3">
-                        <div className="space-y-2">
-                          <div className="h-14 flex items-center">
-                            <h3 className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors leading-tight line-clamp-2">
-                              {exp.title}
-                            </h3>
-                          </div>
-                          <div className="h-10 flex items-start">
-                            <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-2">
-                              {exp.description}
-                            </p>
+                      {/* Body matching Homepage ExperiencesSection */}
+                      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-2">
+                        <div className="space-y-1.5">
+                          <h3 className="font-serif text-base sm:text-[17px] font-bold text-neutral-900 dark:text-white group-hover:text-[#E37500] transition-colors leading-tight line-clamp-1">
+                            {exp.title}
+                          </h3>
+                          <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed font-normal line-clamp-2">
+                            {exp.description}
+                          </p>
+
+                          {/* Micro Highlights */}
+                          <div className="flex flex-col justify-center pt-2 space-y-1 border-t border-neutral-200 dark:border-white/10">
+                            {exp.highlights.slice(0, 2).map((h, i) => (
+                              <div key={i} className="flex items-center gap-1.5 text-[10.5px] text-neutral-700 dark:text-neutral-300">
+                                <Check className="w-3 h-3 text-[#E37500] shrink-0" />
+                                <span className="truncate font-medium">{h}</span>
+                              </div>
+                            ))}
                           </div>
                         </div>
 
-                        {/* Highlights */}
-                        <div className="h-24 pt-2.5 border-t border-neutral-200 dark:border-white/10 flex flex-col justify-center space-y-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#E37500] block">
-                            Signature Highlights:
-                          </span>
-                          {exp.highlights.slice(0, 3).map((h, i) => (
-                            <div key={i} className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300">
-                              <div className="w-3.5 h-3.5 rounded-full bg-[#E37500]/10 flex items-center justify-center shrink-0">
-                                <Check className="w-2.5 h-2.5 text-[#E37500] stroke-[3]" />
-                              </div>
-                              <span className="truncate">{h}</span>
-                            </div>
-                          ))}
+                        {/* Action Link matching Homepage ExperiencesSection */}
+                        <div className="pt-2 border-t border-neutral-100 dark:border-white/10">
+                          <button
+                            onClick={() => handleStartPlanning(exp.typeKey)}
+                            className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#E37500] hover:text-[#C66500] transition-colors group/link cursor-pointer"
+                          >
+                            <span>{exp.ctaText}</span>
+                            <ArrowRight className="w-3.5 h-3.5 stroke-[2.5] group-hover/link:translate-x-1 transition-transform" />
+                          </button>
                         </div>
                       </div>
-                    </div>
-
-                    {/* Bottom CTA Button */}
-                    <div className="p-5 sm:p-6 pt-0 shrink-0">
-                      <button
-                        onClick={() => handleStartPlanning(exp.typeKey)}
-                        className="w-full py-2.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md shadow-[#E37500]/25 hover:scale-[1.02] active:scale-95 cursor-pointer"
-                      >
-                        <span>{exp.ctaText}</span>
-                        <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                      </button>
                     </div>
                   </div>
                 ))}
@@ -326,22 +296,22 @@ export default function ExperiencesPage() {
           )}
 
           {/* Bottom Banner */}
-          <div className="p-8 sm:p-12 rounded-3xl bg-neutral-900 dark:bg-[#0A0A0A] border border-neutral-800 dark:border-white/15 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
-            <div className="space-y-2 max-w-xl text-center md:text-left">
-              <h3 className="font-serif text-2xl sm:text-3xl font-bold">
+          <div className="px-5 py-4 sm:px-6 sm:py-5 rounded-2xl bg-neutral-900 dark:bg-[#0A0A0A] border border-neutral-800 dark:border-white/15 text-white flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg">
+            <div className="space-y-1 max-w-xl text-center md:text-left">
+              <h3 className="font-serif text-lg sm:text-xl font-bold">
                 Have a completely custom travel concept in mind?
               </h3>
-              <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
+              <p className="text-xs text-neutral-400 leading-snug">
                 Our private concierge crafts unique itineraries blending multiple experiences, private aviation, and luxury villas.
               </p>
             </div>
 
             <button
               onClick={() => handleStartPlanning('Custom Itinerary')}
-              className="px-8 py-3.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-[#E37500]/30 transition-all shrink-0 active:scale-95"
+              className="px-5 py-2.5 rounded-full bg-[#E37500] hover:bg-[#C66500] text-white font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-[#E37500]/30 transition-all shrink-0 active:scale-95"
             >
               <span>Design Your Blueprint</span>
-              <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </button>
           </div>
 
@@ -352,6 +322,7 @@ export default function ExperiencesPage() {
         isOpen={isEnquiryOpen}
         onClose={() => setIsEnquiryOpen(false)}
         initialTripType={enquiryTripType}
+        companyInfo={cmsData.companyInfo}
       />
 
       <WishlistModal />

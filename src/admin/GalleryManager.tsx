@@ -13,6 +13,7 @@ export const GalleryManager: React.FC<GalleryManagerProps> = ({
   setGallery,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<string>('All');
 
   const categories = ['All', 'Stays', 'Journeys', 'Moments', 'Gourmet'];
@@ -36,10 +37,9 @@ export const GalleryManager: React.FC<GalleryManagerProps> = ({
   };
 
   const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to remove this photo from the Wanderlust Gallery?')) {
-      setGallery(gallery.filter((item) => item.id !== id));
-      if (editingId === id) setEditingId(null);
-    }
+    setConfirmDeleteId(null);
+    setGallery(gallery.filter((item) => item.id !== id));
+    if (editingId === id) setEditingId(null);
   };
 
   const filteredItems = activeFilter === 'All'
@@ -254,13 +254,30 @@ export const GalleryManager: React.FC<GalleryManagerProps> = ({
                     <Edit2 className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Edit Photo</span>
                   </button>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="p-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 rounded-lg transition-colors"
-                    title="Delete Photo"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {confirmDeleteId === item.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2.5 py-1.5 bg-[#181818] hover:bg-[#262626] text-neutral-300 rounded-lg text-xs font-semibold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmDeleteId(item.id)}
+                      className="p-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 rounded-lg transition-colors cursor-pointer"
+                      title="Delete Photo"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             )}

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Compass, Search, ChevronDown, Menu, X, ArrowRight, Sun, Moon, MapPin } from 'lucide-react';
+import { Compass, Search, ChevronDown, Menu, X, ArrowRight, MapPin } from 'lucide-react';
 import { DESTINATIONS } from '../data/travelData';
-import { useTheme } from '../context/ThemeContext';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 
 interface NavbarProps {
@@ -24,11 +23,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const [isOverHero, setIsOverHero] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname === '/' && window.scrollY < window.innerHeight * 0.85;
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const { isDark, toggleTheme } = useTheme();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const handlePlanClick = () => {
@@ -70,12 +72,29 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   useEffect(() => {
-    const handleScroll = () => {
+    const updateScrollState = () => {
       setScrolled(window.scrollY > 20);
+      if (location.pathname !== '/') {
+        setIsOverHero(false);
+        return;
+      }
+      const heroEl = document.getElementById('hero');
+      if (heroEl) {
+        const rect = heroEl.getBoundingClientRect();
+        setIsOverHero(rect.bottom > 76);
+      } else {
+        setIsOverHero(window.scrollY < window.innerHeight - 80);
+      }
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      window.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     if (searchOpen && searchInputRef.current) {
@@ -109,7 +128,13 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Floating Slim Luxury Navbar */}
       <header className="fixed top-2.5 sm:top-3.5 inset-x-0 mx-auto w-[96%] sm:w-[94%] max-w-6xl 2xl:max-w-7xl z-50 transition-all duration-300 pointer-events-auto">
         <div
-          className="w-full h-12.5 sm:h-14 rounded-full transition-all duration-300 px-3 sm:px-4 md:px-5 flex items-center justify-between gap-2 sm:gap-3 bg-white/95 dark:bg-[#0A0A0A]/95 backdrop-blur-2xl border border-neutral-200 dark:border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.8)] text-neutral-900 dark:text-white"
+          className={`w-full h-12.5 sm:h-14 rounded-full transition-all duration-300 px-3 sm:px-4 md:px-5 flex items-center justify-between gap-2 sm:gap-3 backdrop-blur-xl border ${
+            isOverHero
+              ? 'bg-black/30 border-white/25 text-white shadow-[0_8px_30px_rgba(0,0,0,0.35)]'
+              : scrolled
+                ? 'bg-white/75 dark:bg-[#0A0A0A]/75 border-neutral-200/70 dark:border-white/15 text-neutral-900 dark:text-white shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.65)]'
+                : 'bg-white/60 dark:bg-[#0A0A0A]/55 border-neutral-200/60 dark:border-white/15 text-neutral-900 dark:text-white shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.65)]'
+          }`}
         >
           {/* Left: Compass Monogram & Branding */}
           <div className="flex items-center shrink-0">
@@ -123,10 +148,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2] transition-transform duration-300 group-hover:rotate-45" />
               </div>
               <div className="flex items-baseline gap-1.5 min-w-0">
-                <span className="font-serif text-[13px] xs:text-sm sm:text-base font-bold tracking-tight text-[#E37500] group-hover:text-[#C66500] transition-colors leading-none truncate max-w-[125px] xs:max-w-[160px] sm:max-w-none">
+                <span className={`font-serif text-[13px] xs:text-sm sm:text-base font-bold tracking-tight transition-colors leading-none truncate max-w-[125px] xs:max-w-[160px] sm:max-w-none ${
+                  isOverHero ? 'text-white group-hover:text-[#E37500]' : 'text-[#E37500] group-hover:text-[#C66500]'
+                }`}>
                   My Kind of Travel
                 </span>
-                <span className="hidden md:inline text-[9px] uppercase tracking-widest text-[#E37500]/70 dark:text-[#E37500]/80 font-semibold shrink-0">
+                <span className={`hidden md:inline text-[9px] uppercase tracking-widest font-semibold shrink-0 transition-colors ${
+                  isOverHero ? 'text-white/80' : 'text-[#E37500]/70 dark:text-[#E37500]/80'
+                }`}>
                   · Bespoke
                 </span>
               </div>
@@ -134,7 +163,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Center: Sleek Desktop Navigation */}
-          <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1.5 2xl:space-x-2 text-[11.5px] xl:text-[13px] font-medium text-neutral-700 dark:text-neutral-200">
+          <nav className={`hidden lg:flex items-center space-x-0.5 xl:space-x-1.5 2xl:space-x-2 text-[11.5px] xl:text-[13px] font-medium transition-colors ${
+            isOverHero ? 'text-white' : 'text-neutral-900 dark:text-neutral-200'
+          }`}>
             {/* DESTINATIONS Dropdown */}
             <div
               className="relative"
@@ -146,7 +177,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="px-2.5 py-1 rounded-lg hover:text-[#E37500] dark:hover:text-[#E37500] transition-colors flex items-center gap-1 group"
               >
                 <span>Destinations</span>
-                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeDropdown === 'destinations' ? 'rotate-180 text-[#E37500]' : scrolled ? 'text-neutral-500' : 'text-white/70'}`} />
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeDropdown === 'destinations' ? 'rotate-180 text-[#E37500]' : isOverHero ? 'text-white/85' : 'text-neutral-600 dark:text-neutral-400'}`} />
               </button>
 
               {activeDropdown === 'destinations' && (
@@ -201,7 +232,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="px-2.5 py-1 rounded-lg hover:text-[#E37500] dark:hover:text-[#E37500] transition-colors flex items-center gap-1 group"
               >
                 <span>Experiences</span>
-                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeDropdown === 'experiences' ? 'rotate-180 text-[#E37500]' : scrolled ? 'text-neutral-500' : 'text-white/70'}`} />
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeDropdown === 'experiences' ? 'rotate-180 text-[#E37500]' : isOverHero ? 'text-white/85' : 'text-neutral-600 dark:text-neutral-400'}`} />
               </button>
 
               {activeDropdown === 'experiences' && (
@@ -278,27 +309,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Search Trigger */}
             <button
               onClick={() => setSearchOpen(!searchOpen)}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-neutral-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-pointer touch-manipulation active:scale-90"
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all cursor-pointer touch-manipulation active:scale-90 ${
+                isOverHero
+                  ? 'text-white hover:bg-white/15'
+                  : 'text-neutral-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10'
+              }`}
               title="Search destinations"
               aria-label="Search"
             >
               <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
             </button>
 
-
-            {/* Theme Toggle */}
-            <button
-              onClick={toggleTheme}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-neutral-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-pointer touch-manipulation active:scale-90"
-              title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-              aria-label="Toggle theme"
-            >
-              {isDark ? (
-                <Sun className="w-3.5 h-3.5 text-[#E37500]" />
-              ) : (
-                <Moon className="w-3.5 h-3.5 text-neutral-700" />
-              )}
-            </button>
 
             {/* Refined Plan Trip CTA */}
             <button
@@ -312,7 +333,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden w-8 h-8 rounded-full flex items-center justify-center text-neutral-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-all ml-0.5 cursor-pointer touch-manipulation active:scale-90"
+              className={`lg:hidden w-8 h-8 rounded-full flex items-center justify-center transition-all ml-0.5 cursor-pointer touch-manipulation active:scale-90 ${
+                isOverHero
+                  ? 'text-white hover:bg-white/15'
+                  : 'text-neutral-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10'
+              }`}
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}

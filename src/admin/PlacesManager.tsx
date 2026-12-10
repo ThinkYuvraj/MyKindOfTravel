@@ -15,6 +15,8 @@ export const PlacesManager: React.FC<PlacesManagerProps> = ({ places, onUpdatePl
   const [editingPlace, setEditingPlace] = useState<EnrichedPlace | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [quickImagePlaceId, setQuickImagePlaceId] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Form State
   const [formData, setFormData] = useState<Partial<EnrichedPlace>>({
@@ -76,6 +78,7 @@ export const PlacesManager: React.FC<PlacesManagerProps> = ({ places, onUpdatePl
       isFeatured: false,
     });
     setHighlightInput('');
+    setFormError('');
     setIsCreating(true);
     setEditingPlace(null);
   };
@@ -84,13 +87,15 @@ export const PlacesManager: React.FC<PlacesManagerProps> = ({ places, onUpdatePl
     setEditingPlace(place);
     setFormData({ ...place });
     setHighlightInput('');
+    setFormError('');
     setIsCreating(false);
   };
 
   const handleSaveForm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.location || !formData.image) {
-      alert('Please fill out at least the Title, Location, and Image URL.');
+    setFormError('');
+    if (!formData.title?.trim() || !formData.location?.trim() || !formData.image?.trim()) {
+      setFormError('Please fill out at least the Title, Location, and Cover Image.');
       return;
     }
 
@@ -110,10 +115,9 @@ export const PlacesManager: React.FC<PlacesManagerProps> = ({ places, onUpdatePl
     setEditingPlace(null);
   };
 
-  const handleDelete = (id: string, title: string) => {
-    if (window.confirm(`Are you sure you want to remove "${title}"?`)) {
-      onUpdatePlaces(places.filter((p) => p.id !== id));
-    }
+  const handleDelete = (id: string) => {
+    setConfirmDeleteId(null);
+    onUpdatePlaces(places.filter((p) => p.id !== id));
   };
 
   const handleAddHighlight = () => {
@@ -135,7 +139,7 @@ export const PlacesManager: React.FC<PlacesManagerProps> = ({ places, onUpdatePl
   };
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6">
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#141414] border border-[#262626]">
         <div>
@@ -258,13 +262,30 @@ export const PlacesManager: React.FC<PlacesManagerProps> = ({ places, onUpdatePl
                 <Edit2 className="w-3.5 h-3.5 text-[#E37500]" />
                 <span>Edit</span>
               </button>
-              <button
-                onClick={() => handleDelete(place.id, place.title)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-950/30 hover:bg-red-900/50 text-red-400 text-xs font-semibold transition-all"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete</span>
-              </button>
+              {confirmDeleteId === place.id ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => handleDelete(place.id)}
+                    className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-all cursor-pointer"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    onClick={() => setConfirmDeleteId(null)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#1E1E1E] hover:bg-[#2A2A2A] text-neutral-300 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmDeleteId(place.id)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-950/30 hover:bg-red-900/50 text-red-400 text-xs font-semibold transition-all cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -310,6 +331,11 @@ export const PlacesManager: React.FC<PlacesManagerProps> = ({ places, onUpdatePl
             </div>
 
             <form onSubmit={handleSaveForm} className="space-y-4">
+              {formError && (
+                <div className="p-3 rounded-xl bg-red-950/40 border border-red-800/50 text-red-200 text-xs">
+                  {formError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-neutral-400 mb-1">Title *</label>
